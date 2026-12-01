@@ -3,10 +3,25 @@ import Foundation
 import SwiftUI
 import WidgetKit
 
+struct TaskSummaryCounts: Equatable {
+    var incomplete: Int = 0
+    var overdue: Int = 0
+    var today: Int = 0
+    var upcoming: Int = 0
+    var completed: Int = 0
+    var classroomActive: Int = 0
+    var tasksActive: Int = 0
+    var activeByListId: [String: Int] = [:]
+}
+
 @MainActor
 final class TaskStore: ObservableObject {
-    @Published var snapshot: CachedTasksSnapshot
-    @Published var settings: AppSettings
+    @Published var snapshot: CachedTasksSnapshot {
+        didSet { recomputeDerivedData() }
+    }
+    @Published var settings: AppSettings {
+        didSet { recomputeFilteredTasks() }
+    }
     @Published var credentials: OAuthCredentials
     @Published var isAuthenticated: Bool
     @Published var isClassroomAuthenticated: Bool
@@ -16,6 +31,9 @@ final class TaskStore: ObservableObject {
     @Published var errorMessage: String?
     @Published var statusMessage: String?
     @Published var selectedTaskForDetail: GoogleTask?
+    @Published private(set) var counts: TaskSummaryCounts = TaskSummaryCounts()
+    @Published private(set) var filteredTasks: [GoogleTask] = []
+    @Published private(set) var sortedAllTasks: [GoogleTask] = []
 
     private let store = SharedStore.shared
     private var syncTimer: Timer?
@@ -34,6 +52,7 @@ final class TaskStore: ObservableObject {
         self.credentials = loadedCreds
         self.isAuthenticated = hasTokens
         self.isClassroomAuthenticated = hasClassroomTokens
+        recomputeDerivedData()
 
         NotificationCenter.default.publisher(for: .tasksDidChangeExternally)
             .receive(on: RunLoop.main)
@@ -51,26 +70,46 @@ final class TaskStore: ObservableObject {
         }
     }
 
-    var filteredTasks: [GoogleTask] {
-        SharedStore.filterAndSort(
+    var incompleteCount: Int { counts.incomplete }
+    var overdueCount: Int { counts.overdue }
+    var todayCount: Int { counts.today }
+
+    private func recomputeDerivedData() {
+        var c = TaskSummaryCounts()
+        for task in snapshot.tasks {
+            if task.isCompleted {
+                c.completed += 1
+            } else {
+                c.incomplete += 1
+                if task.isOverdue { c.overdue += 1 }
+                if task.isDueToday { c.today += 1 }
+                if task.isDueUpcoming { c.upcoming += 1 }
+                if task.isClassroom {
+                    c.classroomActive += 1
+                } else {
+                    c.tasksActive += 1
+                }
+                c.activeByListId[task.taskListId, default: 0] += 1
+            }
+        }
+        counts = c
+        sortedAllTasks = SharedStore.filterAndSort(
+            tasks: snapshot.tasks,
+            listId: nil,
+            dueFilter: .all,
+            showCompleted: true
+        )
+        recomputeFilteredTasks()
+    }
+
+    private func recomputeFilteredTasks() {
+        filteredTasks = SharedStore.filterAndSort(
             tasks: snapshot.tasks,
             listId: settings.selectedListId,
             dueFilter: settings.dueFilter,
             showCompleted: settings.showCompleted,
             sourceFilter: settings.sourceFilter
         )
-    }
-
-    var incompleteCount: Int {
-        snapshot.tasks.filter { !$0.isCompleted }.count
-    }
-
-    var overdueCount: Int {
-        snapshot.tasks.filter { $0.isOverdue }.count
-    }
-
-    var todayCount: Int {
-        snapshot.tasks.filter { !$0.isCompleted && $0.isDueToday }.count
     }
 
     var hasClassroomDataOrAuth: Bool {

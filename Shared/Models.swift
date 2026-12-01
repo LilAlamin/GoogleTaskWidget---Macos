@@ -174,36 +174,12 @@ struct GoogleTask: Identifiable, Codable, Hashable, Sendable {
 
     var formattedDueDate: String? {
         guard let date = dueDate else { return nil }
-        let cal = Calendar.current
-        let dayLabel: String
-        if cal.isDateInToday(date) {
-            dayLabel = "Hari ini"
-        } else if cal.isDateInTomorrow(date) {
-            dayLabel = "Besok"
-        } else if cal.isDateInYesterday(date) {
-            dayLabel = "Kemarin"
-        } else {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "id_ID")
-            formatter.dateFormat = cal.isDate(date, equalTo: Date(), toGranularity: .year) ? "d MMM" : "d MMM yyyy"
-            dayLabel = formatter.string(from: date)
-        }
-
-        if hasDueTime {
-            let timeFormatter = DateFormatter()
-            timeFormatter.locale = Locale(identifier: "id_ID")
-            timeFormatter.dateFormat = "HH.mm"
-            return "\(dayLabel), \(timeFormatter.string(from: date))"
-        }
-        return dayLabel
+        return DateHelper.formatRelativeDueDate(date, includeTime: hasDueTime)
     }
 
     var formattedFullDueDate: String? {
         guard let date = dueDate else { return nil }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "id_ID")
-        formatter.dateFormat = hasDueTime ? "EEEE, d MMMM yyyy • HH.mm" : "EEEE, d MMMM yyyy"
-        return formatter.string(from: date)
+        return DateHelper.formatFullDueDate(date, includeTime: hasDueTime)
     }
 
     var detailDeepLinkURL: URL {
@@ -316,6 +292,55 @@ struct CachedTasksSnapshot: Codable, Sendable {
 }
 
 enum DateHelper {
+    private static let lock = NSLock()
+
+    private static let isoFractional: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private static let isoStandard: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    private static let shortDateSameYear: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "id_ID")
+        f.dateFormat = "d MMM"
+        return f
+    }()
+
+    private static let shortDateOtherYear: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "id_ID")
+        f.dateFormat = "d MMM yyyy"
+        return f
+    }()
+
+    private static let timeOnly: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "id_ID")
+        f.dateFormat = "HH.mm"
+        return f
+    }()
+
+    private static let fullDateWithTime: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "id_ID")
+        f.dateFormat = "EEEE, d MMMM yyyy • HH.mm"
+        return f
+    }()
+
+    private static let fullDateOnly: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "id_ID")
+        f.dateFormat = "EEEE, d MMMM yyyy"
+        return f
+    }()
+
     /// Parses Google Tasks date-only UTC string ("YYYY-MM-DDT00:00:00.000Z") as local start of day.
     static func parseGoogleDueDate(_ string: String) -> Date? {
         let prefix = String(string.prefix(10))
@@ -337,14 +362,12 @@ enum DateHelper {
     }
 
     static func parseISO8601DateTime(_ string: String) -> Date? {
-        let isoWithFractional = ISO8601DateFormatter()
-        isoWithFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = isoWithFractional.date(from: string) {
+        lock.lock()
+        defer { lock.unlock() }
+        if let d = isoFractional.date(from: string) {
             return d
         }
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime]
-        return iso.date(from: string)
+        return isoStandard.date(from: string)
     }
 
     static func formatGoogleDueDate(_ date: Date) -> String {
@@ -356,9 +379,40 @@ enum DateHelper {
     }
 
     static func formatISO8601DateTime(_ date: Date) -> String {
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime]
-        return iso.string(from: date)
+        lock.lock()
+        defer { lock.unlock() }
+        return isoStandard.string(from: date)
+    }
+
+    static func formatRelativeDueDate(_ date: Date, includeTime: Bool) -> String {
+        let cal = Calendar.current
+        let dayLabel: String
+        if cal.isDateInToday(date) {
+            dayLabel = "Hari ini"
+        } else if cal.isDateInTomorrow(date) {
+            dayLabel = "Besok"
+        } else if cal.isDateInYesterday(date) {
+            dayLabel = "Kemarin"
+        } else {
+            lock.lock()
+            let f = cal.isDate(date, equalTo: Date(), toGranularity: .year) ? shortDateSameYear : shortDateOtherYear
+            dayLabel = f.string(from: date)
+            lock.unlock()
+        }
+
+        if includeTime {
+            lock.lock()
+            let t = timeOnly.string(from: date)
+            lock.unlock()
+            return "\(dayLabel), \(t)"
+        }
+        return dayLabel
+    }
+
+    static func formatFullDueDate(_ date: Date, includeTime: Bool) -> String {
+        lock.lock()
+        defer { lock.unlock() }
+        return (includeTime ? fullDateWithTime : fullDateOnly).string(from: date)
     }
 }
 

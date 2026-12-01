@@ -10,7 +10,6 @@ struct MenuBarView: View {
     @State private var newTaskDueDate = Date()
     @State private var newTaskListId: String? = nil
     @State private var showAddOptions = false
-    @State private var hoveredTaskId: String? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -326,126 +325,24 @@ struct MenuBarView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 4) {
-                        ForEach(store.filteredTasks) { task in
-                            taskRow(task)
-                        }
+                List {
+                    ForEach(store.filteredTasks) { task in
+                        MenuBarTaskRow(
+                            task: task,
+                            showListPill: store.settings.selectedListId == nil,
+                            onToggle: { Task { await store.toggleTask(task) } },
+                            onOpenDetail: { openTaskDetail(task) },
+                            onDelete: { Task { await store.deleteTask(task) } }
+                        )
+                        .listRowInsets(EdgeInsets(top: 2, leading: 8, bottom: 2, trailing: 8))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
             }
         }
-    }
-
-    private func taskRow(_ task: GoogleTask) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            if task.isClassroom {
-                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "graduationcap.fill")
-                    .font(.system(size: 16))
-                    .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .green))
-                    .padding(.top, 2)
-            } else {
-                Button {
-                    Task { await store.toggleTask(task) }
-                } label: {
-                    Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 17))
-                        .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .secondary))
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 1)
-            }
-
-            Button {
-                openTaskDetail(task)
-            } label: {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(task.title)
-                        .font(.callout)
-                        .strikethrough(task.isCompleted, color: .secondary)
-                        .foregroundStyle(task.isCompleted ? .secondary : .primary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-
-                    if let notes = task.notes, !notes.isEmpty {
-                        Text(notes)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-
-                    HStack(spacing: 6) {
-                        if let dueLabel = task.formattedDueDate {
-                            Label(dueLabel, systemImage: task.hasDueTime ? "clock" : "calendar")
-                                .font(.system(size: 10, weight: .medium))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(dueBadgeColor(for: task).opacity(0.14))
-                                .foregroundStyle(dueBadgeColor(for: task))
-                                .clipShape(Capsule())
-                        }
-
-                        if store.settings.selectedListId == nil {
-                            Text(task.taskListTitle)
-                                .font(.system(size: 10))
-                                .foregroundStyle(task.isClassroom ? .green : .secondary)
-                                .lineLimit(1)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background((task.isClassroom ? Color.green : Color.primary).opacity(0.08))
-                                .clipShape(Capsule())
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            if hoveredTaskId == task.id {
-                HStack(spacing: 6) {
-                    Button {
-                        openTaskDetail(task)
-                    } label: {
-                        Image(systemName: "info.circle")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Lihat detail tugas")
-
-                    if !task.isClassroom {
-                        Button {
-                            Task { await store.deleteTask(task) }
-                        } label: {
-                            Image(systemName: "trash")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.borderless)
-                        .help("Hapus task")
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(hoveredTaskId == task.id ? Color.primary.opacity(0.05) : Color.clear)
-        )
-        .onHover { hovering in
-            hoveredTaskId = hovering ? task.id : nil
-        }
-    }
-
-    private func dueBadgeColor(for task: GoogleTask) -> Color {
-        if task.isCompleted { return .secondary }
-        if task.isOverdue { return .red }
-        if task.isDueToday { return .blue }
-        return .secondary
     }
 
     // MARK: - Error & Footer
@@ -529,17 +426,130 @@ struct MenuBarView: View {
 
     private func openTaskDetail(_ task: GoogleTask) {
         store.selectedTaskForDetail = task
-        NSApp.activate(ignoringOtherApps: true)
+        WindowActivationManager.enterRegularMode()
         openWindow(id: "dashboard")
     }
 
     private func openDashboardWindow() {
-        NSApp.activate(ignoringOtherApps: true)
+        WindowActivationManager.enterRegularMode()
         openWindow(id: "dashboard")
     }
 
     private func openSettingsWindow() {
         NSApp.activate(ignoringOtherApps: true)
         openWindow(id: "settings")
+    }
+}
+
+/// Isolated row view backed by NSTableView cell recycling in MenuBarView's List.
+/// Local hover state prevents parent list re-evaluation during scrolling.
+private struct MenuBarTaskRow: View {
+    let task: GoogleTask
+    let showListPill: Bool
+    let onToggle: () -> Void
+    let onOpenDetail: () -> Void
+    let onDelete: () -> Void
+
+    @State private var isHovered = false
+
+    private var dueBadgeColor: Color {
+        if task.isCompleted { return .secondary }
+        if task.isOverdue { return .red }
+        if task.isDueToday { return .blue }
+        return .secondary
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            if task.isClassroom {
+                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "graduationcap.fill")
+                    .font(.system(size: 16))
+                    .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .green))
+                    .padding(.top, 2)
+            } else {
+                Button(action: onToggle) {
+                    Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 17))
+                        .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .secondary))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 1)
+            }
+
+            Button(action: onOpenDetail) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(task.title)
+                        .font(.callout)
+                        .strikethrough(task.isCompleted, color: .secondary)
+                        .foregroundStyle(task.isCompleted ? .secondary : .primary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+
+                    if let notes = task.notes, !notes.isEmpty {
+                        Text(notes)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+
+                    HStack(spacing: 6) {
+                        if let dueLabel = task.formattedDueDate {
+                            Label(dueLabel, systemImage: task.hasDueTime ? "clock" : "calendar")
+                                .font(.system(size: 10, weight: .medium))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(dueBadgeColor.opacity(0.14))
+                                .foregroundStyle(dueBadgeColor)
+                                .clipShape(Capsule())
+                        }
+
+                        if showListPill {
+                            Text(task.taskListTitle)
+                                .font(.system(size: 10))
+                                .foregroundStyle(task.isClassroom ? .green : .secondary)
+                                .lineLimit(1)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background((task.isClassroom ? Color.green : Color.primary).opacity(0.08))
+                                .clipShape(Capsule())
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if isHovered {
+                HStack(spacing: 6) {
+                    Button(action: onOpenDetail) {
+                        Image(systemName: "info.circle")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Lihat detail tugas")
+
+                    if !task.isClassroom {
+                        Button(action: onDelete) {
+                            Image(systemName: "trash")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Hapus task")
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(isHovered ? Color.primary.opacity(0.05) : Color.clear)
+        )
+        .onHover { hovering in
+            isHovered = hovering
+        }
     }
 }

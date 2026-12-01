@@ -5,7 +5,7 @@
 <h1 align="center">GoogleTaskWidget</h1>
 
 <p align="center">
-  <strong>Native macOS Desktop Widget, Notification Center Widget &amp; Menu Bar App for Google Tasks &amp; Reminders — built in pure SwiftUI &amp; WidgetKit.</strong>
+  <strong>Native macOS Desktop Widget, Menu Bar App &amp; 3-Column Dashboard for Google Tasks, Reminders, and Google Classroom — built in pure SwiftUI &amp; WidgetKit.</strong>
 </p>
 
 <p align="center">
@@ -31,9 +31,9 @@
 
 ---
 
-**GoogleTaskWidget** brings your Google Tasks and Google Calendar Reminders straight onto your macOS Desktop, Notification Center, and Menu Bar. Check off tasks directly from your desktop widget, add new reminders from the Menu Bar, and receive native macOS due-date notifications with a quick **"Tandai Selesai"** action.
+**GoogleTaskWidget** brings your **Google Tasks / Reminders** and **Google Classroom assignments** (including separate campus/school Gmail accounts!) straight onto your macOS Desktop, Notification Center, Menu Bar, and a native 3-column Dashboard window.
 
-Everything is **100% native SwiftUI, WidgetKit & AppIntents** — no Electron, no WebViews, and zero third-party dependencies. Lightweight (~5.7 MB installed, Universal Binary for Apple Silicon & Intel Macs).
+Everything is **100% native SwiftUI, WidgetKit & AppIntents** — no Electron, no WebViews, and zero third-party dependencies. Lightweight (~9 MB Universal Binary for Apple Silicon & Intel Macs) with full **Stage Manager** support.
 
 ---
 
@@ -41,12 +41,13 @@ Everything is **100% native SwiftUI, WidgetKit & AppIntents** — no Electron, n
 
 | Feature | Details |
 |---|---|
-| **Interactive Desktop Widgets** | Native **Small**, **Medium**, and **Large** widgets for macOS Desktop & Notification Center with one-click task completion & manual sync |
-| **Per-Widget Filters** | Right-click any widget → **Edit "Google Tasks"** to filter by specific **Task List**, **Due Date** (*Semua, Hari Ini, Terlambat, Mendatang, Tanpa Tanggal*), and completed visibility |
-| **Menu Bar Companion App** | Quickly add tasks with notes, due date & target list, filter/search lists, mark done, or delete tasks |
-| **Fast Auto-Sync** | Configurable background sync (down to **every 1 minute**) plus instant sync whenever you open the Menu Bar popover |
-| **macOS Notifications** | Scheduled daily reminders on task due dates at your chosen time with a quick **"Tandai Selesai"** notification action |
-| **Built-in Demo Mode** | Preview the Menu Bar app and interactive Desktop Widgets immediately before connecting a Google account |
+| **Google Classroom (Campus Account)** | Separate OAuth login for your school/campus Gmail — automatically detects active courses, new assignments, exact deadline date & time (e.g. `Hari ini, 23.59`), full instructions, attachments, and submission status (*Ditugaskan* vs *Diserahkan*) |
+| **Interactive Desktop Widgets** | Native **Small**, **Medium**, and **Large** widgets for macOS Desktop & Notification Center — check off Google Tasks directly, click any assignment to jump straight to its full instructions, or click anywhere on the widget to open the Dashboard |
+| **3-Column Native Dashboard GUI** | Stage Manager–compatible macOS window with sidebar (Smart Views, Classroom Courses, Task Lists), instant search, inline quick-add, and a full detail pane with selectable instructions, clickable attachments, and **"Buka di Google Classroom"** button |
+| **Per-Widget Filters** | Right-click any widget → **Edit "Google Tasks"** to filter by specific **Task List / Classroom Course**, **Due Date** (*Semua, Hari Ini, Terlambat, Mendatang, Tanpa Tanggal*), and completed visibility |
+| **Menu Bar Companion App** | Quick access from the Menu Bar with source tabs (`Semua / Tasks / Classroom`), fast scrolling, quick-add tasks, and one-click sync |
+| **Smart macOS Notifications** | Daily reminders on task due dates (with quick **"Tandai Selesai"** action) plus automatic **2-hour-before-deadline alerts** for timed Google Classroom assignments |
+| **Built-in Demo Mode** | Preview Tasks, Classroom assignments, Dashboard GUI, and Desktop Widgets immediately before setting up Google Cloud |
 
 ---
 
@@ -54,7 +55,7 @@ Everything is **100% native SwiftUI, WidgetKit & AppIntents** — no Electron, n
 
 ### Option 1: Install from `.dmg` (Recommended)
 
-1. Download **`GoogleTaskWidget-1.0.dmg`** from the [Latest Release](https://github.com/LilAlamin/GoogleTaskWidget---Macos/releases/latest).
+1. Download **`GoogleTaskWidget-1.3.dmg`** from the [Latest Release](https://github.com/LilAlamin/GoogleTaskWidget---Macos/releases/latest).
 2. Open the `.dmg` and drag **GoogleTaskWidget.app** into **Applications**.
 3. Because this open-source build is not notarized with a paid Apple Developer account, run this command once in Terminal if macOS Gatekeeper blocks the first launch:
    ```bash
@@ -83,18 +84,22 @@ To package a Universal Release `.dmg`:
 
 ## Google Cloud OAuth Setup
 
-Because Google Reminders are stored inside **Google Tasks**, you only need a free **Google Cloud Desktop OAuth Client ID** (no credit card required, one-time ~2 minute setup):
+You only need a single free **Google Cloud Desktop OAuth Client ID** (no credit card required, one-time ~2 minute setup) for both **Google Tasks** and **Google Classroom**:
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/) and create (or select) a project.
-2. Go to **APIs & Services → Library**, search for **Google Tasks API**, and click **Enable**.
+2. Go to **APIs & Services → Library** and click **Enable** for:
+   - **Google Tasks API**
+   - **Google Classroom API** *(optional — enable if you want campus Classroom sync)*
 3. Go to **Google Auth Platform** (or **OAuth consent screen**):
    - Choose **External**, fill in an app name and your email.
-   - Under **Audience → Test users**, click **+ Add users** and add **your own Google email address**.
+   - Under **Audience → Test users**, click **+ Add users** and add **your personal Gmail** (and **your campus Gmail** if using Classroom).
 4. Go to **Clients** (or **APIs & Services → Credentials**):
    - Click **+ Create client → OAuth client ID**.
    - Application type: **Desktop app** → click **Create**.
    - Click **Download JSON** (`credentials.json`).
-5. Click the **GoogleTaskWidget** icon in your Menu Bar → **Pengaturan (⚙️)** → **Impor credentials.json** → click **Login dengan Google**.
+5. Open **GoogleTaskWidget** in your Menu Bar → **Pengaturan (⚙️)** → **Impor credentials.json**:
+   - Click **Login dengan Google** for your personal Google Tasks account.
+   - Click **Login Akun Kampus (Classroom)** for your campus Google Classroom account.
 
 > **Privacy:** Your `credentials.json`, OAuth tokens, and cached tasks stay 100% local on your Mac inside macOS's sandboxed App Group container (`~/Library/Group Containers/<TeamID>.com.ronald.googletaskwidget/GoogleTaskWidgetData/`).
 
@@ -105,4 +110,4 @@ Because Google Reminders are stored inside **Google Tasks**, you only need a fre
 1. Right-click anywhere on your macOS **Desktop** → choose **Edit Widgets...** (or open **Notification Center** → **Edit Widgets**).
 2. Search for **Google Tasks**.
 3. Pick **Small**, **Medium**, or **Large** and drag it onto your Desktop.
-4. Right-click the widget → **Edit "Google Tasks"** to customize its Task List and due-date filter.
+4. Right-click the widget → **Edit "Google Tasks"** to filter by Task List, Classroom Course, or due date.

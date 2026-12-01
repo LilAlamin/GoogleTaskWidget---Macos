@@ -37,36 +37,30 @@ struct MainDashboardView: View {
         let base: [GoogleTask]
         switch sidebarSelection ?? .all {
         case .all:
-            base = store.snapshot.tasks.filter { !$0.isCompleted }
+            base = store.sortedAllTasks.filter { !$0.isCompleted }
         case .today:
-            base = store.snapshot.tasks.filter { !$0.isCompleted && $0.isDueToday }
+            base = store.sortedAllTasks.filter { !$0.isCompleted && $0.isDueToday }
         case .overdue:
-            base = store.snapshot.tasks.filter { $0.isOverdue }
+            base = store.sortedAllTasks.filter { $0.isOverdue }
         case .upcoming:
-            base = store.snapshot.tasks.filter { !$0.isCompleted && $0.isDueUpcoming }
+            base = store.sortedAllTasks.filter { !$0.isCompleted && $0.isDueUpcoming }
         case .completed:
-            base = store.snapshot.tasks.filter { $0.isCompleted }
+            base = store.sortedAllTasks.filter { $0.isCompleted }
         case .allClassroom:
-            base = store.snapshot.tasks.filter { $0.isClassroom && !$0.isCompleted }
+            base = store.sortedAllTasks.filter { $0.isClassroom && !$0.isCompleted }
         case .allTasks:
-            base = store.snapshot.tasks.filter { !$0.isClassroom && !$0.isCompleted }
+            base = store.sortedAllTasks.filter { !$0.isClassroom && !$0.isCompleted }
         case let .list(listId):
-            base = store.snapshot.tasks.filter { $0.taskListId == listId && !$0.isCompleted }
+            base = store.sortedAllTasks.filter { $0.taskListId == listId && !$0.isCompleted }
         }
 
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let searched = query.isEmpty ? base : base.filter { task in
+        guard !query.isEmpty else { return base }
+        return base.filter { task in
             task.title.localizedCaseInsensitiveContains(query)
                 || task.taskListTitle.localizedCaseInsensitiveContains(query)
                 || (task.notes?.localizedCaseInsensitiveContains(query) ?? false)
         }
-
-        return SharedStore.filterAndSort(
-            tasks: searched,
-            listId: nil,
-            dueFilter: .all,
-            showCompleted: true
-        )
     }
 
     private var sectionTitle: String {
@@ -112,7 +106,7 @@ struct MainDashboardView: View {
                     title: "Semua Tugas",
                     icon: "tray.full.fill",
                     color: .blue,
-                    count: store.snapshot.tasks.filter { !$0.isCompleted }.count
+                    count: store.counts.incomplete
                 )
                 .tag(DashboardSidebarItem.all)
 
@@ -120,7 +114,7 @@ struct MainDashboardView: View {
                     title: "Hari Ini",
                     icon: "calendar.circle.fill",
                     color: .orange,
-                    count: store.todayCount
+                    count: store.counts.today
                 )
                 .tag(DashboardSidebarItem.today)
 
@@ -128,7 +122,7 @@ struct MainDashboardView: View {
                     title: "Terlambat",
                     icon: "exclamationmark.circle.fill",
                     color: .red,
-                    count: store.overdueCount
+                    count: store.counts.overdue
                 )
                 .tag(DashboardSidebarItem.overdue)
 
@@ -136,7 +130,7 @@ struct MainDashboardView: View {
                     title: "Mendatang",
                     icon: "calendar.badge.clock",
                     color: .purple,
-                    count: store.snapshot.tasks.filter { !$0.isCompleted && $0.isDueUpcoming }.count
+                    count: store.counts.upcoming
                 )
                 .tag(DashboardSidebarItem.upcoming)
 
@@ -144,7 +138,7 @@ struct MainDashboardView: View {
                     title: "Selesai",
                     icon: "checkmark.seal.fill",
                     color: .green,
-                    count: store.snapshot.tasks.filter(\.isCompleted).count
+                    count: store.counts.completed
                 )
                 .tag(DashboardSidebarItem.completed)
             }
@@ -155,17 +149,16 @@ struct MainDashboardView: View {
                         title: "Semua Classroom",
                         icon: "graduationcap.fill",
                         color: .green,
-                        count: store.snapshot.tasks.filter { $0.isClassroom && !$0.isCompleted }.count
+                        count: store.counts.classroomActive
                     )
                     .tag(DashboardSidebarItem.allClassroom)
 
                     ForEach(classroomLists) { course in
-                        let count = store.snapshot.tasks.filter { $0.taskListId == course.id && !$0.isCompleted }.count
                         sidebarRow(
                             title: course.title,
                             icon: "book.closed.fill",
                             color: .teal,
-                            count: count
+                            count: store.counts.activeByListId[course.id, default: 0]
                         )
                         .tag(DashboardSidebarItem.list(course.id))
                     }
@@ -177,17 +170,16 @@ struct MainDashboardView: View {
                     title: "Semua Tasks",
                     icon: "checkmark.circle.fill",
                     color: .blue,
-                    count: store.snapshot.tasks.filter { !$0.isClassroom && !$0.isCompleted }.count
+                    count: store.counts.tasksActive
                 )
                 .tag(DashboardSidebarItem.allTasks)
 
                 ForEach(googleTaskLists) { list in
-                    let count = store.snapshot.tasks.filter { $0.taskListId == list.id && !$0.isCompleted }.count
                     sidebarRow(
                         title: list.title,
                         icon: "list.bullet",
                         color: .blue,
-                        count: count
+                        count: store.counts.activeByListId[list.id, default: 0]
                     )
                     .tag(DashboardSidebarItem.list(list.id))
                 }
@@ -333,14 +325,23 @@ struct MainDashboardView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 6) {
-                        ForEach(displayedTasks) { task in
-                            dashboardTaskRow(task)
-                        }
+                List {
+                    ForEach(displayedTasks) { task in
+                        let isSelected = store.selectedTaskForDetail?.id == task.id
+                            && store.selectedTaskForDetail?.taskListId == task.taskListId
+                        DashboardTaskRow(
+                            task: task,
+                            isSelected: isSelected,
+                            onSelect: { store.selectedTaskForDetail = task },
+                            onToggle: { Task { await store.toggleTask(task) } }
+                        )
+                        .listRowInsets(EdgeInsets(top: 3, leading: 10, bottom: 3, trailing: 10))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                     }
-                    .padding(12)
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
             }
         }
     }
@@ -395,81 +396,6 @@ struct MainDashboardView: View {
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
-    private func dashboardTaskRow(_ task: GoogleTask) -> some View {
-        let isSelected = store.selectedTaskForDetail?.id == task.id
-            && store.selectedTaskForDetail?.taskListId == task.taskListId
-
-        return HStack(alignment: .top, spacing: 10) {
-            if task.isClassroom {
-                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "graduationcap.fill")
-                    .font(.system(size: 16))
-                    .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .green))
-                    .padding(.top, 2)
-            } else {
-                Button {
-                    Task { await store.toggleTask(task) }
-                } label: {
-                    Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 17))
-                        .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .blue))
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 1)
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(task.title)
-                    .font(.callout.weight(.medium))
-                    .strikethrough(task.isCompleted, color: .secondary)
-                    .foregroundStyle(task.isCompleted ? .secondary : .primary)
-                    .lineLimit(2)
-
-                if let notes = task.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
-                    Text(notes)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-
-                HStack(spacing: 6) {
-                    if let dueLabel = task.formattedDueDate {
-                        Label(dueLabel, systemImage: task.hasDueTime ? "clock" : "calendar")
-                            .font(.system(size: 10, weight: .semibold))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(dueColor(for: task).opacity(0.14))
-                            .foregroundStyle(dueColor(for: task))
-                            .clipShape(Capsule())
-                    }
-
-                    Text(task.taskListTitle)
-                        .font(.system(size: 10))
-                        .foregroundStyle(task.isClassroom ? .green : .secondary)
-                        .lineLimit(1)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background((task.isClassroom ? Color.green : Color.primary).opacity(0.08))
-                        .clipShape(Capsule())
-                }
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(isSelected ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.035))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(isSelected ? Color.accentColor.opacity(0.5) : Color.clear, lineWidth: 1)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture {
-            store.selectedTaskForDetail = task
-        }
-    }
-
     // MARK: - Detail Column
 
     private var detailColumn: some View {
@@ -519,5 +445,87 @@ struct MainDashboardView: View {
         Task {
             await store.addTask(title: trimmed, notes: notes.isEmpty ? nil : notes, listId: targetList, dueDate: due)
         }
+    }
+}
+
+private struct DashboardTaskRow: View {
+    let task: GoogleTask
+    let isSelected: Bool
+    let onSelect: () -> Void
+    let onToggle: () -> Void
+
+    private var dueColor: Color {
+        if task.isCompleted { return .secondary }
+        if task.isOverdue { return .red }
+        if task.isDueToday { return .blue }
+        return .secondary
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            if task.isClassroom {
+                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "graduationcap.fill")
+                    .font(.system(size: 16))
+                    .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .green))
+                    .padding(.top, 2)
+            } else {
+                Button(action: onToggle) {
+                    Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 17))
+                        .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .blue))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 1)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(task.title)
+                    .font(.callout.weight(.medium))
+                    .strikethrough(task.isCompleted, color: .secondary)
+                    .foregroundStyle(task.isCompleted ? .secondary : .primary)
+                    .lineLimit(2)
+
+                if let notes = task.notes, !notes.isEmpty {
+                    Text(notes)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+
+                HStack(spacing: 6) {
+                    if let dueLabel = task.formattedDueDate {
+                        Label(dueLabel, systemImage: task.hasDueTime ? "clock" : "calendar")
+                            .font(.system(size: 10, weight: .semibold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(dueColor.opacity(0.14))
+                            .foregroundStyle(dueColor)
+                            .clipShape(Capsule())
+                    }
+
+                    Text(task.taskListTitle)
+                        .font(.system(size: 10))
+                        .foregroundStyle(task.isClassroom ? .green : .secondary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background((task.isClassroom ? Color.green : Color.primary).opacity(0.08))
+                        .clipShape(Capsule())
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(isSelected ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.035))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(isSelected ? Color.accentColor.opacity(0.5) : Color.clear, lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onSelect)
     }
 }

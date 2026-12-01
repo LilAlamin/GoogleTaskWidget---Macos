@@ -1,6 +1,33 @@
 import AppKit
 import SwiftUI
 
+/// Switches activation policy dynamically so the Dashboard window participates natively
+/// in macOS Stage Manager, Mission Control, and Cmd+Tab while keeping the app hidden
+/// from the Dock when only the Menu Bar icon is running.
+@MainActor
+enum WindowActivationManager {
+    static func enterRegularMode() {
+        if NSApp.activationPolicy() != .regular {
+            NSApp.setActivationPolicy(.regular)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    static func leaveRegularModeIfNoWindowsVisible() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            let hasVisibleMainWindow = NSApp.windows.contains { window in
+                window.isVisible
+                    && window.level == .normal
+                    && !window.className.contains("MenuBarExtra")
+                    && window.title == "Google Tasks & Classroom"
+            }
+            if !hasVisibleMainWindow && NSApp.activationPolicy() != .accessory {
+                NSApp.setActivationPolicy(.accessory)
+            }
+        }
+    }
+}
+
 final class AppURLDelegate: NSObject, NSApplicationDelegate {
     var onOpenURL: ((URL) -> Void)?
 
@@ -42,6 +69,12 @@ struct GoogleTaskWidgetApp: App {
         Window("Google Tasks & Classroom", id: "dashboard") {
             MainDashboardView()
                 .environmentObject(store)
+                .onAppear {
+                    WindowActivationManager.enterRegularMode()
+                }
+                .onDisappear {
+                    WindowActivationManager.leaveRegularModeIfNoWindowsVisible()
+                }
                 .onOpenURL { url in
                     handleIncomingURL(url)
                 }
@@ -78,7 +111,7 @@ struct GoogleTaskWidgetApp: App {
             store.reloadFromDisk()
         }
 
-        NSApp.activate(ignoringOtherApps: true)
+        WindowActivationManager.enterRegularMode()
         openWindow(id: "dashboard")
     }
 }
