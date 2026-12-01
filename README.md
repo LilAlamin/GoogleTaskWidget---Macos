@@ -1,72 +1,108 @@
-# Google Tasks Widget untuk macOS
+<p align="center">
+  <img src="assets/icon.png" width="110" alt="GoogleTaskWidget Icon" />
+</p>
 
-Aplikasi **Menu Bar + Native macOS Widget** (Desktop & Notification Center) yang menampilkan dan menyinkronkan reminder/task dari **Google Tasks** kamu.
+<h1 align="center">GoogleTaskWidget</h1>
 
-## Fitur Utama
+<p align="center">
+  <strong>Native macOS Desktop Widget, Notification Center Widget &amp; Menu Bar App for Google Tasks &amp; Reminders — built in pure SwiftUI &amp; WidgetKit.</strong>
+</p>
 
-- **Interactive Desktop & Notification Center Widget** (ukuran *Small*, *Medium*, dan *Large*)
-  - Centang task selesai langsung dari Desktop Widget
-  - Tombol sinkronisasi manual langsung di widget
-  - Klik kanan widget → **Edit "Google Tasks"** untuk memilih **Task List**, **Filter Tanggal** (*Semua*, *Hari Ini*, *Terlambat*, *Mendatang*, *Tanpa Tanggal*), dan opsi menampilkan task yang sudah selesai
-- **Menu Bar App**
-  - Tambah task/reminder baru lengkap dengan catatan, tanggal jatuh tempo, dan pilihan Task List
-  - Filter berdasarkan Task List & status tanggal jatuh tempo
-  - Hapus task & sinkronisasi otomatis berkala (default setiap 15 menit)
-- **Notifikasi macOS**
-  - Pengingat otomatis di hari jatuh tempo task pada jam yang bisa kamu atur, lengkap dengan tombol cepat **"Tandai Selesai"** langsung dari banner notifikasi
-- **Mode Demo**
-  - Bisa langsung dicoba sebelum menghubungkan akun Google
+<p align="center">
+  <a href="https://github.com/LilAlamin/GoogleTaskWidget---Macos/stargazers"><img src="https://img.shields.io/github/stars/LilAlamin/GoogleTaskWidget---Macos?style=flat&logo=github&label=Stars&color=3b82f6" alt="Stars" /></a>
+  <a href="https://github.com/LilAlamin/GoogleTaskWidget---Macos/network/members"><img src="https://img.shields.io/github/forks/LilAlamin/GoogleTaskWidget---Macos?style=flat&logo=github&label=Forks&color=3b82f6" alt="Forks" /></a>
+  <a href="https://github.com/LilAlamin/GoogleTaskWidget---Macos/releases"><img src="https://img.shields.io/github/downloads/LilAlamin/GoogleTaskWidget---Macos/total?style=flat&label=Downloads&color=22c55e" alt="Downloads" /></a>
+  <a href="https://github.com/LilAlamin/GoogleTaskWidget---Macos/releases/latest"><img src="https://img.shields.io/github/v/release/LilAlamin/GoogleTaskWidget---Macos?style=flat&label=Release&color=3b82f6" alt="Latest Release" /></a>
+  <img src="https://img.shields.io/badge/macOS-14.0%2B-3b82f6?style=flat&logo=apple&logoColor=white" alt="macOS 14.0+" />
+  <img src="https://img.shields.io/badge/Swift-native-F05138?style=flat&logo=swift&logoColor=white" alt="Swift native" />
+</p>
 
----
-
-## Cara Setup Akun Google (Google Cloud Console — Gratis)
-
-Karena Google menyimpan *Google Reminders* di dalam **Google Tasks**, kamu cukup mengaktifkan **Google Tasks API** dan membuat **OAuth 2.0 Client ID** tipe *Desktop app*:
-
-1. Buka [Google Cloud Console](https://console.cloud.google.com/) dan login dengan akun Google kamu.
-2. Buat project baru (misalnya: `Google Task Widget`) lalu pilih project tersebut.
-3. Buka menu **APIs & Services → Library**, cari **Google Tasks API**, lalu klik **Enable**.
-4. Buka **APIs & Services → OAuth consent screen** (atau **Google Auth Platform**):
-   - Pilih **External** (untuk akun Gmail pribadi) → **Create**.
-   - Isi **App name** (`Google Task Widget`), **User support email**, dan **Developer contact email**.
-   - Di bagian **Audience / Test users**, klik **Add Users** dan masukkan alamat email Google kamu sendiri (ini penting agar akunmu diizinkan login saat status app masih *Testing*).
-   - Di bagian **Data Access / Scopes**, tambahkan scope `https://www.googleapis.com/auth/tasks`.
-5. Buka **APIs & Services → Credentials** (atau **Clients**):
-   - Klik **+ Create Credentials → OAuth client ID**.
-   - Pilih Application type: **Desktop app**.
-   - Beri nama (misalnya `Mac Widget`) lalu klik **Create**.
-   - Klik **Download JSON** (`credentials.json`) — atau salin **Client ID** dan **Client Secret**.
+<p align="center">
+  <a href="https://github.com/LilAlamin/GoogleTaskWidget---Macos/releases/latest">
+    <img src="https://img.shields.io/badge/DOWNLOAD-GOOGLETASKWIDGET%20FOR%20MACOS-1a73e8?style=for-the-badge" alt="Download GoogleTaskWidget for macOS" />
+  </a>
+  <a href="#google-cloud-oauth-setup">
+    <img src="https://img.shields.io/badge/SETUP-GOOGLE%20OAUTH%20GUIDE-6366f1?style=for-the-badge" alt="Google OAuth Setup Guide" />
+  </a>
+  <a href="https://github.com/LilAlamin/GoogleTaskWidget---Macos/issues">
+    <img src="https://img.shields.io/badge/ISSUES-REPORT%20BUG-f59e0b?style=for-the-badge" alt="Report Bug" />
+  </a>
+</p>
 
 ---
 
-## Cara Instal & Menjalankan di Mac
+**GoogleTaskWidget** brings your Google Tasks and Google Calendar Reminders straight onto your macOS Desktop, Notification Center, and Menu Bar. Check off tasks directly from your desktop widget, add new reminders from the Menu Bar, and receive native macOS due-date notifications with a quick **"Tandai Selesai"** action.
 
-### Opsi 1: Instal dari `.dmg` (GitHub Releases)
-1. Unduh `GoogleTaskWidget-1.0.dmg` dari halaman **Releases**, buka, lalu seret **GoogleTaskWidget.app** ke folder **Applications**.
-2. Karena aplikasi ini belum melalui *Apple Notarization* berbayar, jika macOS menampilkan peringatan keamanan saat pertama kali dibuka, jalankan perintah ini sekali di Terminal:
+Everything is **100% native SwiftUI, WidgetKit & AppIntents** — no Electron, no WebViews, and zero third-party dependencies. Lightweight (~5.7 MB installed, Universal Binary for Apple Silicon & Intel Macs).
+
+---
+
+## Features
+
+| Feature | Details |
+|---|---|
+| **Interactive Desktop Widgets** | Native **Small**, **Medium**, and **Large** widgets for macOS Desktop & Notification Center with one-click task completion & manual sync |
+| **Per-Widget Filters** | Right-click any widget → **Edit "Google Tasks"** to filter by specific **Task List**, **Due Date** (*Semua, Hari Ini, Terlambat, Mendatang, Tanpa Tanggal*), and completed visibility |
+| **Menu Bar Companion App** | Quickly add tasks with notes, due date & target list, filter/search lists, mark done, or delete tasks |
+| **Fast Auto-Sync** | Configurable background sync (down to **every 1 minute**) plus instant sync whenever you open the Menu Bar popover |
+| **macOS Notifications** | Scheduled daily reminders on task due dates at your chosen time with a quick **"Tandai Selesai"** notification action |
+| **Built-in Demo Mode** | Preview the Menu Bar app and interactive Desktop Widgets immediately before connecting a Google account |
+
+---
+
+## Installation
+
+### Option 1: Install from `.dmg` (Recommended)
+
+1. Download **`GoogleTaskWidget-1.0.dmg`** from the [Latest Release](https://github.com/LilAlamin/GoogleTaskWidget---Macos/releases/latest).
+2. Open the `.dmg` and drag **GoogleTaskWidget.app** into **Applications**.
+3. Because this open-source build is not notarized with a paid Apple Developer account, run this command once in Terminal if macOS Gatekeeper blocks the first launch:
    ```bash
    xattr -cr /Applications/GoogleTaskWidget.app
    ```
-3. Buka **GoogleTaskWidget** dari Spotlight (`⌘Space`) atau folder **Applications**.
+4. Launch **GoogleTaskWidget** from Spotlight (`⌘Space`) or **Applications** — a checkmark icon will appear in your Menu Bar.
 
-### Opsi 2: Build sendiri dari Source (Xcode)
+### Option 2: Build from Source (Xcode)
+
+Requirements: **macOS 14.0+** and **Xcode 15+**.
+
 ```bash
+git clone https://github.com/LilAlamin/GoogleTaskWidget---Macos.git
+cd GoogleTaskWidget---Macos
 open GoogleTaskWidget.xcodeproj
 ```
-Pilih Team kamu di tab **Signing & Capabilities** (untuk kedua target: `GoogleTaskWidget` dan `GoogleTaskWidgetExtension`), lalu tekan **⌘R**. Atau jalankan `./Scripts/build_dmg.sh` untuk membuat file `.dmg`.
 
-### 2. Hubungkan Akun Google
-1. Klik ikon **✓** di **Menu Bar** kanan atas layar Mac kamu.
-2. Klik **Hubungkan Akun Google** (atau ikon roda gigi ⚙️).
-3. Klik **Impor credentials.json** (atau tempel Client ID & Client Secret).
-4. Klik **Login dengan Google** → setujui izin di browser → selesai!
+Select your Apple Development Team under **Signing & Capabilities** for both targets (`GoogleTaskWidget` and `GoogleTaskWidgetExtension`), then press **`⌘R`** to build and run.
 
-*(Ingin tes dulu? Klik **Coba Mode Demo Dulu** di Menu Bar.)*
+To package a Universal Release `.dmg`:
+```bash
+./Scripts/build_dmg.sh
+```
 
-### 3. Pasang Widget di Desktop Mac
-1. Klik kanan area kosong di **Desktop Mac** → pilih **Edit Widgets...** (atau buka **Notification Center** di kanan atas → klik **Edit Widgets**).
-2. Cari **Google Tasks**.
-3. Pilih ukuran **Small**, **Medium**, atau **Large**, lalu klik **+** atau seret ke Desktop.
-4. Klik kanan pada widget → **Edit "Google Tasks"** untuk memilih daftar task & filter tanggal yang diinginkan.
+---
 
-> **Tips:** Agar widget selalu terdeteksi oleh macOS setelah restart, salin `GoogleTaskWidget.app` ke folder `/Applications` lalu jalankan sekali.
+## Google Cloud OAuth Setup
+
+Because Google Reminders are stored inside **Google Tasks**, you only need a free **Google Cloud Desktop OAuth Client ID** (no credit card required, one-time ~2 minute setup):
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create (or select) a project.
+2. Go to **APIs & Services → Library**, search for **Google Tasks API**, and click **Enable**.
+3. Go to **Google Auth Platform** (or **OAuth consent screen**):
+   - Choose **External**, fill in an app name and your email.
+   - Under **Audience → Test users**, click **+ Add users** and add **your own Google email address**.
+4. Go to **Clients** (or **APIs & Services → Credentials**):
+   - Click **+ Create client → OAuth client ID**.
+   - Application type: **Desktop app** → click **Create**.
+   - Click **Download JSON** (`credentials.json`).
+5. Click the **GoogleTaskWidget** icon in your Menu Bar → **Pengaturan (⚙️)** → **Impor credentials.json** → click **Login dengan Google**.
+
+> **Privacy:** Your `credentials.json`, OAuth tokens, and cached tasks stay 100% local on your Mac inside macOS's sandboxed App Group container (`~/Library/Group Containers/<TeamID>.com.ronald.googletaskwidget/GoogleTaskWidgetData/`).
+
+---
+
+## Adding the Desktop Widget
+
+1. Right-click anywhere on your macOS **Desktop** → choose **Edit Widgets...** (or open **Notification Center** → **Edit Widgets**).
+2. Search for **Google Tasks**.
+3. Pick **Small**, **Medium**, or **Large** and drag it onto your Desktop.
+4. Right-click the widget → **Edit "Google Tasks"** to customize its Task List and due-date filter.
