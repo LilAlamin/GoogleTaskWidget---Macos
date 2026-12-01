@@ -24,6 +24,7 @@ SHARED_FILES = [
     "Shared/Models.swift",
     "Shared/SharedStore.swift",
     "Shared/GoogleTasksAPI.swift",
+    "Shared/GoogleClassroomAPI.swift",
     "Shared/TaskIntents.swift",
 ]
 
@@ -34,6 +35,7 @@ APP_ONLY_FILES = [
     "GoogleTaskWidgetApp/TaskStore.swift",
     "GoogleTaskWidgetApp/Views/MenuBarView.swift",
     "GoogleTaskWidgetApp/Views/SettingsView.swift",
+    "GoogleTaskWidgetApp/Views/TaskDetailView.swift",
 ]
 
 WIDGET_ONLY_FILES = [

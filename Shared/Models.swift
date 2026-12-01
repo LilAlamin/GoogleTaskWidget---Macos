@@ -1,9 +1,57 @@
 import Foundation
 
+enum TaskSource: String, Codable, Hashable, Sendable {
+    case googleTasks
+    case googleClassroom
+}
+
+enum SourceFilter: String, Codable, CaseIterable, Identifiable, Sendable {
+    case all
+    case googleTasks
+    case googleClassroom
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .all: return "Semua"
+        case .googleTasks: return "Tasks"
+        case .googleClassroom: return "Classroom"
+        }
+    }
+}
+
+struct TaskAttachment: Identifiable, Codable, Hashable, Sendable {
+    let id: String
+    let title: String
+    let url: String
+    let kind: String // "drive", "link", "youtube", "form"
+}
+
 struct GoogleTaskList: Identifiable, Codable, Hashable, Sendable {
     let id: String
     let title: String
     let updated: String?
+    var source: TaskSource
+
+    init(id: String, title: String, updated: String?, source: TaskSource = .googleTasks) {
+        self.id = id
+        self.title = title
+        self.updated = updated
+        self.source = source
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, updated, source
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        updated = try c.decodeIfPresent(String.self, forKey: .updated)
+        source = try c.decodeIfPresent(TaskSource.self, forKey: .source) ?? .googleTasks
+    }
 }
 
 struct GoogleTask: Identifiable, Codable, Hashable, Sendable {
@@ -13,24 +61,99 @@ struct GoogleTask: Identifiable, Codable, Hashable, Sendable {
     var title: String
     var notes: String?
     var status: String // "needsAction" or "completed"
-    var due: String?   // RFC 3339 timestamp from Google Tasks API
+    var due: String?   // RFC 3339 timestamp
     var updated: String?
     var completed: String?
     var position: String?
+    var source: TaskSource
+    var hasDueTime: Bool
+    var externalURL: String?
+    var attachments: [TaskAttachment]?
+    var submissionState: String?
+    var maxPoints: Double?
+
+    init(
+        id: String,
+        taskListId: String,
+        taskListTitle: String,
+        title: String,
+        notes: String?,
+        status: String,
+        due: String?,
+        updated: String?,
+        completed: String?,
+        position: String?,
+        source: TaskSource = .googleTasks,
+        hasDueTime: Bool = false,
+        externalURL: String? = nil,
+        attachments: [TaskAttachment]? = nil,
+        submissionState: String? = nil,
+        maxPoints: Double? = nil
+    ) {
+        self.id = id
+        self.taskListId = taskListId
+        self.taskListTitle = taskListTitle
+        self.title = title
+        self.notes = notes
+        self.status = status
+        self.due = due
+        self.updated = updated
+        self.completed = completed
+        self.position = position
+        self.source = source
+        self.hasDueTime = hasDueTime
+        self.externalURL = externalURL
+        self.attachments = attachments
+        self.submissionState = submissionState
+        self.maxPoints = maxPoints
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, taskListId, taskListTitle, title, notes, status, due, updated, completed, position
+        case source, hasDueTime, externalURL, attachments, submissionState, maxPoints
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        taskListId = try c.decode(String.self, forKey: .taskListId)
+        taskListTitle = try c.decode(String.self, forKey: .taskListTitle)
+        title = try c.decode(String.self, forKey: .title)
+        notes = try c.decodeIfPresent(String.self, forKey: .notes)
+        status = try c.decode(String.self, forKey: .status)
+        due = try c.decodeIfPresent(String.self, forKey: .due)
+        updated = try c.decodeIfPresent(String.self, forKey: .updated)
+        completed = try c.decodeIfPresent(String.self, forKey: .completed)
+        position = try c.decodeIfPresent(String.self, forKey: .position)
+        source = try c.decodeIfPresent(TaskSource.self, forKey: .source) ?? .googleTasks
+        hasDueTime = try c.decodeIfPresent(Bool.self, forKey: .hasDueTime) ?? false
+        externalURL = try c.decodeIfPresent(String.self, forKey: .externalURL)
+        attachments = try c.decodeIfPresent([TaskAttachment].self, forKey: .attachments)
+        submissionState = try c.decodeIfPresent(String.self, forKey: .submissionState)
+        maxPoints = try c.decodeIfPresent(Double.self, forKey: .maxPoints)
+    }
 
     var isCompleted: Bool {
         status == "completed"
     }
 
-    /// Parses the RFC 3339 due date returned by Google Tasks API.
-    /// Google Tasks stores due dates as YYYY-MM-DDT00:00:00.000Z representing a calendar day.
+    var isClassroom: Bool {
+        source == .googleClassroom
+    }
+
     var dueDate: Date? {
         guard let due, !due.isEmpty else { return nil }
+        if hasDueTime {
+            return DateHelper.parseISO8601DateTime(due)
+        }
         return DateHelper.parseGoogleDueDate(due)
     }
 
     var isOverdue: Bool {
         guard !isCompleted, let date = dueDate else { return false }
+        if hasDueTime {
+            return date < Date()
+        }
         let startOfToday = Calendar.current.startOfDay(for: Date())
         return date < startOfToday
     }
@@ -42,6 +165,9 @@ struct GoogleTask: Identifiable, Codable, Hashable, Sendable {
 
     var isDueUpcoming: Bool {
         guard let date = dueDate else { return false }
+        if hasDueTime {
+            return date > Date() && !Calendar.current.isDateInToday(date)
+        }
         let startOfTomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: Date())) ?? Date()
         return date >= startOfTomorrow
     }
@@ -49,19 +175,46 @@ struct GoogleTask: Identifiable, Codable, Hashable, Sendable {
     var formattedDueDate: String? {
         guard let date = dueDate else { return nil }
         let cal = Calendar.current
+        let dayLabel: String
         if cal.isDateInToday(date) {
-            return "Hari ini"
+            dayLabel = "Hari ini"
+        } else if cal.isDateInTomorrow(date) {
+            dayLabel = "Besok"
+        } else if cal.isDateInYesterday(date) {
+            dayLabel = "Kemarin"
+        } else {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "id_ID")
+            formatter.dateFormat = cal.isDate(date, equalTo: Date(), toGranularity: .year) ? "d MMM" : "d MMM yyyy"
+            dayLabel = formatter.string(from: date)
         }
-        if cal.isDateInTomorrow(date) {
-            return "Besok"
+
+        if hasDueTime {
+            let timeFormatter = DateFormatter()
+            timeFormatter.locale = Locale(identifier: "id_ID")
+            timeFormatter.dateFormat = "HH.mm"
+            return "\(dayLabel), \(timeFormatter.string(from: date))"
         }
-        if cal.isDateInYesterday(date) {
-            return "Kemarin"
-        }
+        return dayLabel
+    }
+
+    var formattedFullDueDate: String? {
+        guard let date = dueDate else { return nil }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "id_ID")
-        formatter.dateFormat = cal.isDate(date, equalTo: Date(), toGranularity: .year) ? "d MMM" : "d MMM yyyy"
+        formatter.dateFormat = hasDueTime ? "EEEE, d MMMM yyyy • HH.mm" : "EEEE, d MMMM yyyy"
         return formatter.string(from: date)
+    }
+
+    var detailDeepLinkURL: URL {
+        var comps = URLComponents()
+        comps.scheme = AppConfig.urlScheme
+        comps.host = "task"
+        comps.queryItems = [
+            URLQueryItem(name: "listId", value: taskListId),
+            URLQueryItem(name: "taskId", value: id),
+        ]
+        return comps.url ?? URL(string: "\(AppConfig.urlScheme)://task")!
     }
 }
 
@@ -119,12 +272,33 @@ struct OAuthTokens: Codable, Equatable, Sendable {
 struct AppSettings: Codable, Equatable, Sendable {
     var selectedListId: String? = nil // nil means all lists
     var dueFilter: DueDateFilter = .all
+    var sourceFilter: SourceFilter = .all
     var showCompleted: Bool = false
     var syncIntervalMinutes: Int = AppConfig.defaultSyncIntervalMinutes
     var notificationsEnabled: Bool = true
     var reminderHour: Int = AppConfig.defaultReminderHour
     var reminderMinute: Int = AppConfig.defaultReminderMinute
     var demoMode: Bool = false
+
+    init() {}
+
+    enum CodingKeys: String, CodingKey {
+        case selectedListId, dueFilter, sourceFilter, showCompleted
+        case syncIntervalMinutes, notificationsEnabled, reminderHour, reminderMinute, demoMode
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        selectedListId = try c.decodeIfPresent(String.self, forKey: .selectedListId)
+        dueFilter = try c.decodeIfPresent(DueDateFilter.self, forKey: .dueFilter) ?? .all
+        sourceFilter = try c.decodeIfPresent(SourceFilter.self, forKey: .sourceFilter) ?? .all
+        showCompleted = try c.decodeIfPresent(Bool.self, forKey: .showCompleted) ?? false
+        syncIntervalMinutes = try c.decodeIfPresent(Int.self, forKey: .syncIntervalMinutes) ?? AppConfig.defaultSyncIntervalMinutes
+        notificationsEnabled = try c.decodeIfPresent(Bool.self, forKey: .notificationsEnabled) ?? true
+        reminderHour = try c.decodeIfPresent(Int.self, forKey: .reminderHour) ?? AppConfig.defaultReminderHour
+        reminderMinute = try c.decodeIfPresent(Int.self, forKey: .reminderMinute) ?? AppConfig.defaultReminderMinute
+        demoMode = try c.decodeIfPresent(Bool.self, forKey: .demoMode) ?? false
+    }
 }
 
 struct CachedTasksSnapshot: Codable, Sendable {
@@ -142,9 +316,7 @@ struct CachedTasksSnapshot: Codable, Sendable {
 }
 
 enum DateHelper {
-    /// Google Tasks API returns due dates like "2026-12-01T00:00:00.000Z".
-    /// Because Google Tasks represents due dates as date-only values in UTC midnight,
-    /// extract YYYY-MM-DD and construct a local Date at start of day to avoid timezone shift.
+    /// Parses Google Tasks date-only UTC string ("YYYY-MM-DDT00:00:00.000Z") as local start of day.
     static func parseGoogleDueDate(_ string: String) -> Date? {
         let prefix = String(string.prefix(10))
         let parts = prefix.split(separator: "-")
@@ -161,13 +333,17 @@ enum DateHelper {
             comps.second = 0
             return Calendar.current.date(from: comps)
         }
+        return parseISO8601DateTime(string)
+    }
 
+    static func parseISO8601DateTime(_ string: String) -> Date? {
         let isoWithFractional = ISO8601DateFormatter()
         isoWithFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         if let d = isoWithFractional.date(from: string) {
             return d
         }
         let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime]
         return iso.date(from: string)
     }
 
@@ -178,6 +354,12 @@ enum DateHelper {
         let day = comps.day ?? 1
         return String(format: "%04d-%02d-%02dT00:00:00.000Z", year, month, day)
     }
+
+    static func formatISO8601DateTime(_ date: Date) -> String {
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime]
+        return iso.string(from: date)
+    }
 }
 
 enum DemoDataProvider {
@@ -186,15 +368,55 @@ enum DemoDataProvider {
         let today = cal.startOfDay(for: Date())
         let yesterday = cal.date(byAdding: .day, value: -1, to: today)!
         let tomorrow = cal.date(byAdding: .day, value: 1, to: today)!
-        let nextWeek = cal.date(byAdding: .day, value: 4, to: today)!
+        let tonight2359 = cal.date(bySettingHour: 23, minute: 59, second: 0, of: today)!
+        let tomorrow2359 = cal.date(bySettingHour: 23, minute: 59, second: 0, of: tomorrow)!
 
         let lists = [
-            GoogleTaskList(id: "demo-list-1", title: "My Tasks", updated: nil),
-            GoogleTaskList(id: "demo-list-2", title: "Kerjaan", updated: nil),
-            GoogleTaskList(id: "demo-list-3", title: "Pribadi", updated: nil),
+            GoogleTaskList(id: "demo-list-1", title: "My Tasks", updated: nil, source: .googleTasks),
+            GoogleTaskList(id: "demo-list-2", title: "Kerjaan", updated: nil, source: .googleTasks),
+            GoogleTaskList(id: "gc:demo-course-1", title: "ALJABAR LINIER A2-3A", updated: nil, source: .googleClassroom),
+            GoogleTaskList(id: "gc:demo-course-2", title: "OOP A1-2026-pagi", updated: nil, source: .googleClassroom),
         ]
 
         let tasks = [
+            GoogleTask(
+                id: "demo-gc-1",
+                taskListId: "gc:demo-course-1",
+                taskListTitle: "ALJABAR LINIER A2-3A",
+                title: "Basis dan Dimensi",
+                notes: "Kerjakan soal latihan Bab 4 nomor 1–5 tentang ruang vektor, basis, dan dimensi. Kumpulkan dalam format PDF maksimal pukul 23.59 WIB.",
+                status: "needsAction",
+                due: DateHelper.formatISO8601DateTime(tonight2359),
+                updated: nil,
+                completed: nil,
+                position: nil,
+                source: .googleClassroom,
+                hasDueTime: true,
+                externalURL: "https://classroom.google.com/",
+                attachments: [
+                    TaskAttachment(id: "att-1", title: "Modul Bab 4 - Basis & Dimensi.pdf", url: "https://classroom.google.com/", kind: "drive")
+                ],
+                submissionState: "CREATED",
+                maxPoints: 100
+            ),
+            GoogleTask(
+                id: "demo-gc-2",
+                taskListId: "gc:demo-course-2",
+                taskListTitle: "OOP A1-2026-pagi",
+                title: "Tugas Mandiri Polymorphism & Interface",
+                notes: "Buat program Java/Swift yang mendemonstrasikan inheritance, abstract class, dan interface. Sertakan screenshot output dan link repository GitHub.",
+                status: "needsAction",
+                due: DateHelper.formatISO8601DateTime(tomorrow2359),
+                updated: nil,
+                completed: nil,
+                position: nil,
+                source: .googleClassroom,
+                hasDueTime: true,
+                externalURL: "https://classroom.google.com/",
+                attachments: nil,
+                submissionState: "NEW",
+                maxPoints: 100
+            ),
             GoogleTask(
                 id: "demo-1",
                 taskListId: "demo-list-2",
@@ -205,7 +427,8 @@ enum DemoDataProvider {
                 due: DateHelper.formatGoogleDueDate(today),
                 updated: nil,
                 completed: nil,
-                position: "001"
+                position: "001",
+                source: .googleTasks
             ),
             GoogleTask(
                 id: "demo-2",
@@ -217,55 +440,8 @@ enum DemoDataProvider {
                 due: DateHelper.formatGoogleDueDate(yesterday),
                 updated: nil,
                 completed: nil,
-                position: "002"
-            ),
-            GoogleTask(
-                id: "demo-3",
-                taskListId: "demo-list-3",
-                taskListTitle: "Pribadi",
-                title: "Beli kopi & perlengkapan dapur",
-                notes: nil,
-                status: "needsAction",
-                due: DateHelper.formatGoogleDueDate(today),
-                updated: nil,
-                completed: nil,
-                position: "003"
-            ),
-            GoogleTask(
-                id: "demo-4",
-                taskListId: "demo-list-2",
-                taskListTitle: "Kerjaan",
-                title: "Siapkan slide meeting mingguan",
-                notes: "Tambahkan metrik Q4",
-                status: "needsAction",
-                due: DateHelper.formatGoogleDueDate(tomorrow),
-                updated: nil,
-                completed: nil,
-                position: "004"
-            ),
-            GoogleTask(
-                id: "demo-5",
-                taskListId: "demo-list-3",
-                taskListTitle: "Pribadi",
-                title: "Servis motor berkala",
-                notes: nil,
-                status: "needsAction",
-                due: DateHelper.formatGoogleDueDate(nextWeek),
-                updated: nil,
-                completed: nil,
-                position: "005"
-            ),
-            GoogleTask(
-                id: "demo-6",
-                taskListId: "demo-list-1",
-                taskListTitle: "My Tasks",
-                title: "Backup foto ke Google Drive",
-                notes: nil,
-                status: "completed",
-                due: DateHelper.formatGoogleDueDate(today),
-                updated: nil,
-                completed: DateHelper.formatGoogleDueDate(today),
-                position: "006"
+                position: "002",
+                source: .googleTasks
             ),
         ]
 

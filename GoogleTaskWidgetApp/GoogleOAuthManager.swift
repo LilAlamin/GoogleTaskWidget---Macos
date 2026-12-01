@@ -60,7 +60,7 @@ final class GoogleOAuthManager: @unchecked Sendable {
         throw GoogleOAuthError.invalidCredentialsJSON
     }
 
-    func signIn(credentials: OAuthCredentials) async throws -> OAuthTokens {
+    func signIn(credentials: OAuthCredentials, scope: String = AppConfig.googleTasksScope) async throws -> OAuthTokens {
         let clientID = credentials.clientID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clientID.isEmpty else {
             throw GoogleOAuthError.missingClientID
@@ -80,12 +80,12 @@ final class GoogleOAuthManager: @unchecked Sendable {
             URLQueryItem(name: "client_id", value: clientID),
             URLQueryItem(name: "redirect_uri", value: redirectURI),
             URLQueryItem(name: "response_type", value: "code"),
-            URLQueryItem(name: "scope", value: AppConfig.googleTasksScope),
+            URLQueryItem(name: "scope", value: scope),
             URLQueryItem(name: "code_challenge", value: codeChallenge),
             URLQueryItem(name: "code_challenge_method", value: "S256"),
             URLQueryItem(name: "state", value: state),
             URLQueryItem(name: "access_type", value: "offline"),
-            URLQueryItem(name: "prompt", value: "consent"),
+            URLQueryItem(name: "prompt", value: "select_account consent"),
         ]
 
         guard let authURL = authComponents.url else {

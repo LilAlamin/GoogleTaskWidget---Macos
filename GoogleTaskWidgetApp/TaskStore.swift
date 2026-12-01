@@ -9,10 +9,13 @@ final class TaskStore: ObservableObject {
     @Published var settings: AppSettings
     @Published var credentials: OAuthCredentials
     @Published var isAuthenticated: Bool
+    @Published var isClassroomAuthenticated: Bool
     @Published var isSyncing: Bool = false
     @Published var isSigningIn: Bool = false
+    @Published var isSigningInClassroom: Bool = false
     @Published var errorMessage: String?
     @Published var statusMessage: String?
+    @Published var selectedTaskForDetail: GoogleTask?
 
     private let store = SharedStore.shared
     private var syncTimer: Timer?
@@ -24,11 +27,13 @@ final class TaskStore: ObservableObject {
         let loadedSnapshot = SharedStore.shared.loadSnapshot()
         let loadedCreds = SharedStore.shared.loadCredentials() ?? OAuthCredentials(clientID: "", clientSecret: "")
         let hasTokens = SharedStore.shared.loadTokens() != nil
+        let hasClassroomTokens = SharedStore.shared.loadClassroomTokens() != nil
 
         self.settings = loadedSettings
         self.snapshot = loadedSnapshot
         self.credentials = loadedCreds
         self.isAuthenticated = hasTokens
+        self.isClassroomAuthenticated = hasClassroomTokens
 
         NotificationCenter.default.publisher(for: .tasksDidChangeExternally)
             .receive(on: RunLoop.main)
@@ -41,7 +46,7 @@ final class TaskStore: ObservableObject {
 
         if loadedSettings.demoMode && loadedSnapshot.tasks.isEmpty {
             enableDemoMode(true)
-        } else if hasTokens && !loadedSettings.demoMode {
+        } else if (hasTokens || hasClassroomTokens) && !loadedSettings.demoMode {
             Task { await syncNow() }
         }
     }
@@ -51,7 +56,8 @@ final class TaskStore: ObservableObject {
             tasks: snapshot.tasks,
             listId: settings.selectedListId,
             dueFilter: settings.dueFilter,
-            showCompleted: settings.showCompleted
+            showCompleted: settings.showCompleted,
+            sourceFilter: settings.sourceFilter
         )
     }
 
@@ -67,8 +73,16 @@ final class TaskStore: ObservableObject {
         snapshot.tasks.filter { !$0.isCompleted && $0.isDueToday }.count
     }
 
+    var hasClassroomDataOrAuth: Bool {
+        isClassroomAuthenticated || snapshot.tasks.contains(where: \.isClassroom)
+    }
+
     var isReadyToDisplayTasks: Bool {
-        isAuthenticated || settings.demoMode
+        isAuthenticated || isClassroomAuthenticated || settings.demoMode
+    }
+
+    var googleTaskListsOnly: [GoogleTaskList] {
+        snapshot.taskLists.filter { $0.source == .googleTasks }
     }
 
     // MARK: - Persistence & Reload
@@ -77,6 +91,16 @@ final class TaskStore: ObservableObject {
         snapshot = store.loadSnapshot()
         settings = store.loadSettings()
         isAuthenticated = store.loadTokens() != nil
+        isClassroomAuthenticated = store.loadClassroomTokens() != nil
+    }
+
+    func selectTaskForDetail(listId: String, taskId: String) {
+        reloadFromDisk()
+        if let match = snapshot.tasks.first(where: { $0.id == taskId && $0.taskListId == listId }) {
+            selectedTaskForDetail = match
+        } else if let fallback = snapshot.tasks.first(where: { $0.id == taskId }) {
+            selectedTaskForDetail = fallback
+        }
     }
 
     func updateSettings(_ mutate: (inout AppSettings) -> Void) {
@@ -151,10 +175,13 @@ final class TaskStore: ObservableObject {
 
         isSigningIn = true
         errorMessage = nil
-        statusMessage = "Membuka browser untuk login Google..."
+        statusMessage = "Membuka browser untuk login Google Tasks..."
 
         do {
-            let tokens = try await GoogleOAuthManager.shared.signIn(credentials: credentials)
+            let tokens = try await GoogleOAuthManager.shared.signIn(
+                credentials: credentials,
+                scope: AppConfig.googleTasksScope
+            )
             store.saveTokens(tokens)
             isAuthenticated = true
             updateSettings { $0.demoMode = false }
@@ -172,12 +199,61 @@ final class TaskStore: ObservableObject {
         store.saveTokens(nil)
         isAuthenticated = false
         if !settings.demoMode {
-            snapshot = .empty
-            store.saveSnapshotSync(.empty)
+            if isClassroomAuthenticated {
+                Task { await syncNow() }
+            } else {
+                snapshot = .empty
+                store.saveSnapshotSync(.empty)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
         }
-        statusMessage = "Akun Google telah diputuskan."
+        statusMessage = "Akun Google Tasks telah diputuskan."
         errorMessage = nil
-        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    func signInWithClassroom() async {
+        saveCredentials()
+        guard !credentials.clientID.isEmpty else {
+            errorMessage = GoogleOAuthError.missingClientID.localizedDescription
+            return
+        }
+
+        isSigningInClassroom = true
+        errorMessage = nil
+        statusMessage = "Membuka browser — pilih akun Gmail kampus untuk Google Classroom..."
+
+        do {
+            let tokens = try await GoogleOAuthManager.shared.signIn(
+                credentials: credentials,
+                scope: AppConfig.googleClassroomScopes
+            )
+            store.saveClassroomTokens(tokens)
+            isClassroomAuthenticated = true
+            updateSettings { $0.demoMode = false }
+            statusMessage = "Berhasil terhubung ke Google Classroom (Akun Kampus)!"
+            await syncNow()
+        } catch {
+            errorMessage = error.localizedDescription
+            statusMessage = nil
+        }
+
+        isSigningInClassroom = false
+    }
+
+    func signOutClassroom() {
+        store.saveClassroomTokens(nil)
+        isClassroomAuthenticated = false
+        if !settings.demoMode {
+            if isAuthenticated {
+                Task { await syncNow() }
+            } else {
+                snapshot = .empty
+                store.saveSnapshotSync(.empty)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+        }
+        statusMessage = "Akun Google Classroom telah diputuskan."
+        errorMessage = nil
     }
 
     // MARK: - Sync & Task Actions
@@ -192,7 +268,7 @@ final class TaskStore: ObservableObject {
             WidgetCenter.shared.reloadAllTimelines()
             return
         }
-        guard isAuthenticated else { return }
+        guard isAuthenticated || isClassroomAuthenticated else { return }
         guard !isSyncing else { return }
 
         isSyncing = true
@@ -206,6 +282,9 @@ final class TaskStore: ObservableObject {
             let synced = try await GoogleTasksAPI.shared.syncAll()
             snapshot = synced
             statusMessage = nil
+            if let partialErr = synced.lastError {
+                errorMessage = partialErr
+            }
 
             let didChange = (synced.tasks != previousTasks) || (synced.taskLists != previousLists)
             if forceWidgetReload || didChange {
@@ -222,6 +301,8 @@ final class TaskStore: ObservableObject {
     }
 
     func toggleTask(_ task: GoogleTask) async {
+        // Google Classroom assignments are submitted on Classroom web, not toggled via Tasks API
+        guard !task.isClassroom else { return }
         let newCompleted = !task.isCompleted
         // Optimistic update
         if let idx = snapshot.tasks.firstIndex(where: { $0.id == task.id && $0.taskListId == task.taskListId }) {
@@ -260,8 +341,8 @@ final class TaskStore: ObservableObject {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
-        let targetList = snapshot.taskLists.first(where: { $0.id == listId })
-            ?? snapshot.taskLists.first
+        let targetList = googleTaskListsOnly.first(where: { $0.id == listId })
+            ?? googleTaskListsOnly.first
             ?? GoogleTaskList(id: "@default", title: "My Tasks", updated: nil)
 
         if settings.demoMode {
@@ -304,6 +385,7 @@ final class TaskStore: ObservableObject {
     }
 
     func deleteTask(_ task: GoogleTask) async {
+        guard !task.isClassroom else { return }
         let previousTasks = snapshot.tasks
         snapshot.tasks.removeAll { $0.id == task.id && $0.taskListId == task.taskListId }
         snapshot.lastUpdated = Date()

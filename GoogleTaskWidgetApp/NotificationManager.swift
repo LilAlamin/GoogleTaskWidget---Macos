@@ -64,28 +64,39 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate, @un
             .prefix(50)
 
         for task in upcomingTasks {
-            guard let dueDay = task.dueDate else { continue }
-            var comps = calendar.dateComponents([.year, .month, .day], from: dueDay)
-            comps.hour = settings.reminderHour
-            comps.minute = settings.reminderMinute
-            comps.second = 0
-
-            guard let fireDate = calendar.date(from: comps), fireDate > now else {
-                continue
+            guard let dueDate = task.dueDate else { continue }
+            let fireDate: Date
+            if task.hasDueTime {
+                // For Classroom assignments with an exact deadline time (e.g. 23:59), remind 2 hours before
+                fireDate = dueDate.addingTimeInterval(-2 * 3600)
+            } else {
+                var comps = calendar.dateComponents([.year, .month, .day], from: dueDate)
+                comps.hour = settings.reminderHour
+                comps.minute = settings.reminderMinute
+                comps.second = 0
+                guard let computed = calendar.date(from: comps) else { continue }
+                fireDate = computed
             }
 
+            guard fireDate > now else { continue }
+            let triggerComps = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+
             let content = UNMutableNotificationContent()
-            content.title = "Pengingat Google Tasks"
+            content.title = task.isClassroom ? "Deadline Google Classroom" : "Pengingat Google Tasks"
             content.subtitle = task.taskListTitle
-            content.body = task.title
+            if task.hasDueTime, let dueLabel = task.formattedDueDate {
+                content.body = "\(task.title) (Deadline: \(dueLabel))"
+            } else {
+                content.body = task.title
+            }
             content.sound = .default
-            content.categoryIdentifier = Self.categoryID
+            content.categoryIdentifier = task.isClassroom ? "" : Self.categoryID
             content.userInfo = [
                 "taskId": task.id,
                 "taskListId": task.taskListId,
             ]
 
-            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: triggerComps, repeats: false)
             let request = UNNotificationRequest(
                 identifier: "gtask-\(task.taskListId)-\(task.id)",
                 content: content,

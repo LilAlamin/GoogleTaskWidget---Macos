@@ -196,12 +196,12 @@ struct MenuBarView: View {
 
                         Spacer()
 
-                        if !store.snapshot.taskLists.isEmpty {
+                        if !store.googleTaskListsOnly.isEmpty {
                             Picker("", selection: Binding(
-                                get: { newTaskListId ?? store.settings.selectedListId ?? store.snapshot.taskLists.first?.id ?? "" },
+                                get: { newTaskListId ?? store.googleTaskListsOnly.first?.id ?? "" },
                                 set: { newTaskListId = $0 }
                             )) {
-                                ForEach(store.snapshot.taskLists) { list in
+                                ForEach(store.googleTaskListsOnly) { list in
                                     Text(list.title).tag(list.id)
                                 }
                             }
@@ -224,6 +224,24 @@ struct MenuBarView: View {
 
     private var filterBar: some View {
         VStack(spacing: 6) {
+            if store.hasClassroomDataOrAuth {
+                Picker("Sumber", selection: Binding(
+                    get: { store.settings.sourceFilter },
+                    set: { val in
+                        store.updateSettings {
+                            $0.sourceFilter = val
+                            $0.selectedListId = nil
+                        }
+                    }
+                )) {
+                    ForEach(SourceFilter.allCases) { src in
+                        Text(src.displayName).tag(src)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .controlSize(.small)
+            }
+
             HStack(spacing: 8) {
                 Picker("Daftar", selection: Binding(
                     get: { store.settings.selectedListId ?? "__ALL__" },
@@ -232,8 +250,8 @@ struct MenuBarView: View {
                     }
                 )) {
                     Text("Semua Daftar").tag("__ALL__")
-                    ForEach(store.snapshot.taskLists) { list in
-                        Text(list.title).tag(list.id)
+                    ForEach(filteredListsForPicker) { list in
+                        Text(list.source == .googleClassroom ? "🎓 \(list.title)" : list.title).tag(list.id)
                     }
                 }
                 .labelsHidden()
@@ -315,65 +333,93 @@ struct MenuBarView: View {
 
     private func taskRow(_ task: GoogleTask) -> some View {
         HStack(alignment: .top, spacing: 10) {
+            if task.isClassroom {
+                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "graduationcap.fill")
+                    .font(.system(size: 16))
+                    .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .green))
+                    .padding(.top, 2)
+            } else {
+                Button {
+                    Task { await store.toggleTask(task) }
+                } label: {
+                    Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 17))
+                        .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .secondary))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 1)
+            }
+
             Button {
-                Task { await store.toggleTask(task) }
+                openTaskDetail(task)
             } label: {
-                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 17))
-                    .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .secondary))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(task.title)
+                        .font(.callout)
+                        .strikethrough(task.isCompleted, color: .secondary)
+                        .foregroundStyle(task.isCompleted ? .secondary : .primary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+
+                    if let notes = task.notes, !notes.isEmpty {
+                        Text(notes)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+
+                    HStack(spacing: 6) {
+                        if let dueLabel = task.formattedDueDate {
+                            Label(dueLabel, systemImage: task.hasDueTime ? "clock" : "calendar")
+                                .font(.system(size: 10, weight: .medium))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(dueBadgeColor(for: task).opacity(0.14))
+                                .foregroundStyle(dueBadgeColor(for: task))
+                                .clipShape(Capsule())
+                        }
+
+                        if store.settings.selectedListId == nil {
+                            Text(task.taskListTitle)
+                                .font(.system(size: 10))
+                                .foregroundStyle(task.isClassroom ? .green : .secondary)
+                                .lineLimit(1)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background((task.isClassroom ? Color.green : Color.primary).opacity(0.08))
+                                .clipShape(Capsule())
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.top, 1)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(task.title)
-                    .font(.callout)
-                    .strikethrough(task.isCompleted, color: .secondary)
-                    .foregroundStyle(task.isCompleted ? .secondary : .primary)
-                    .lineLimit(2)
-
-                if let notes = task.notes, !notes.isEmpty {
-                    Text(notes)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-
-                HStack(spacing: 6) {
-                    if let dueLabel = task.formattedDueDate {
-                        Label(dueLabel, systemImage: "calendar")
-                            .font(.system(size: 10, weight: .medium))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(dueBadgeColor(for: task).opacity(0.14))
-                            .foregroundStyle(dueBadgeColor(for: task))
-                            .clipShape(Capsule())
-                    }
-
-                    if store.settings.selectedListId == nil {
-                        Text(task.taskListTitle)
-                            .font(.system(size: 10))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.primary.opacity(0.05))
-                            .clipShape(Capsule())
-                    }
-                }
-            }
-
-            Spacer(minLength: 4)
 
             if hoveredTaskId == task.id {
-                Button {
-                    Task { await store.deleteTask(task) }
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Button {
+                        openTaskDetail(task)
+                    } label: {
+                        Image(systemName: "info.circle")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Lihat detail tugas")
+
+                    if !task.isClassroom {
+                        Button {
+                            Task { await store.deleteTask(task) }
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Hapus task")
+                    }
                 }
-                .buttonStyle(.borderless)
-                .help("Hapus task")
             }
         }
         .padding(.horizontal, 8)
@@ -460,6 +506,23 @@ struct MenuBarView: View {
         Task {
             await store.addTask(title: title, notes: notes.isEmpty ? nil : notes, listId: targetList, dueDate: due)
         }
+    }
+
+    private var filteredListsForPicker: [GoogleTaskList] {
+        switch store.settings.sourceFilter {
+        case .all:
+            return store.snapshot.taskLists
+        case .googleTasks:
+            return store.snapshot.taskLists.filter { $0.source == .googleTasks }
+        case .googleClassroom:
+            return store.snapshot.taskLists.filter { $0.source == .googleClassroom }
+        }
+    }
+
+    private func openTaskDetail(_ task: GoogleTask) {
+        store.selectedTaskForDetail = task
+        NSApp.activate(ignoringOtherApps: true)
+        openWindow(id: "task-detail")
     }
 
     private func openSettingsWindow() {

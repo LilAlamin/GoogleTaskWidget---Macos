@@ -38,6 +38,7 @@ final class SharedStore: @unchecked Sendable {
     private var settingsURL: URL { containerDirectory.appendingPathComponent("settings.json") }
     private var credentialsURL: URL { containerDirectory.appendingPathComponent("oauth_credentials.json") }
     private var tokensURL: URL { containerDirectory.appendingPathComponent("oauth_tokens.json") }
+    private var classroomTokensURL: URL { containerDirectory.appendingPathComponent("classroom_tokens.json") }
 
     // MARK: - Snapshot
 
@@ -92,7 +93,7 @@ final class SharedStore: @unchecked Sendable {
         }
     }
 
-    // MARK: - OAuth Tokens
+    // MARK: - OAuth Tokens (Google Tasks & Google Classroom)
 
     func loadTokens() -> OAuthTokens? {
         queue.sync {
@@ -110,16 +111,41 @@ final class SharedStore: @unchecked Sendable {
         }
     }
 
+    func loadClassroomTokens() -> OAuthTokens? {
+        queue.sync {
+            readJSON(OAuthTokens.self, from: classroomTokensURL)
+        }
+    }
+
+    func saveClassroomTokens(_ tokens: OAuthTokens?) {
+        queue.sync(flags: .barrier) {
+            if let tokens {
+                self.writeJSON(tokens, to: self.classroomTokensURL, restrictPermissions: true)
+            } else {
+                try? self.fileManager.removeItem(at: self.classroomTokensURL)
+            }
+        }
+    }
+
     // MARK: - Filtering & Sorting Helpers
 
     static func filterAndSort(
         tasks: [GoogleTask],
         listId: String?,
         dueFilter: DueDateFilter,
-        showCompleted: Bool
+        showCompleted: Bool,
+        sourceFilter: SourceFilter = .all
     ) -> [GoogleTask] {
         tasks
             .filter { task in
+                switch sourceFilter {
+                case .all:
+                    break
+                case .googleTasks:
+                    if task.source != .googleTasks { return false }
+                case .googleClassroom:
+                    if task.source != .googleClassroom { return false }
+                }
                 if let listId, !listId.isEmpty, task.taskListId != listId {
                     return false
                 }

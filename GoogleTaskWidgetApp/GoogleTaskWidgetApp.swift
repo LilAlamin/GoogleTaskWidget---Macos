@@ -1,8 +1,21 @@
+import AppKit
 import SwiftUI
+
+final class AppURLDelegate: NSObject, NSApplicationDelegate {
+    var onOpenURL: ((URL) -> Void)?
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            onOpenURL?(url)
+        }
+    }
+}
 
 @main
 struct GoogleTaskWidgetApp: App {
+    @NSApplicationDelegateAdaptor(AppURLDelegate.self) private var appDelegate
     @StateObject private var store = TaskStore()
+    @Environment(\.openWindow) private var openWindow
 
     init() {
         NotificationManager.shared.configure()
@@ -12,6 +25,9 @@ struct GoogleTaskWidgetApp: App {
         MenuBarExtra {
             MenuBarView()
                 .environmentObject(store)
+                .onAppear {
+                    wireURLHandler()
+                }
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: store.overdueCount > 0 ? "checklist.unchecked" : "checkmark.circle")
@@ -28,5 +44,38 @@ struct GoogleTaskWidgetApp: App {
                 .environmentObject(store)
         }
         .windowResizability(.contentSize)
+
+        Window("Detail Tugas", id: "task-detail") {
+            TaskDetailView()
+                .environmentObject(store)
+                .onOpenURL { url in
+                    handleIncomingURL(url)
+                }
+        }
+        .defaultSize(width: 500, height: 500)
+    }
+
+    private func wireURLHandler() {
+        appDelegate.onOpenURL = { url in
+            Task { @MainActor in
+                handleIncomingURL(url)
+            }
+        }
+    }
+
+    @MainActor
+    private func handleIncomingURL(_ url: URL) {
+        guard url.scheme == AppConfig.urlScheme,
+              url.host == "task",
+              let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return
+        }
+        let listId = comps.queryItems?.first(where: { $0.name == "listId" })?.value ?? ""
+        let taskId = comps.queryItems?.first(where: { $0.name == "taskId" })?.value ?? ""
+        guard !taskId.isEmpty else { return }
+
+        store.selectTaskForDetail(listId: listId, taskId: taskId)
+        NSApp.activate(ignoringOtherApps: true)
+        openWindow(id: "task-detail")
     }
 }

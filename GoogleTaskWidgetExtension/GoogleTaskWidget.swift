@@ -32,7 +32,7 @@ struct GoogleTaskWidgetProvider: AppIntentTimelineProvider {
     func snapshot(for configuration: GoogleTasksWidgetConfigurationIntent, in context: Context) async -> GoogleTaskWidgetEntry {
         let store = SharedStore.shared
         let settings = store.loadSettings()
-        let isAuthed = store.loadTokens() != nil
+        let isAuthed = store.loadTokens() != nil || store.loadClassroomTokens() != nil
         var snap = store.loadSnapshot()
 
         if !isAuthed && !settings.demoMode && context.isPreview {
@@ -51,7 +51,7 @@ struct GoogleTaskWidgetProvider: AppIntentTimelineProvider {
     func timeline(for configuration: GoogleTasksWidgetConfigurationIntent, in context: Context) async -> Timeline<GoogleTaskWidgetEntry> {
         let store = SharedStore.shared
         let settings = store.loadSettings()
-        let isAuthed = store.loadTokens() != nil
+        let isAuthed = store.loadTokens() != nil || store.loadClassroomTokens() != nil
         var snap = store.loadSnapshot()
 
         // Opportunistically refresh from Google Tasks API if cache is older than 60 seconds

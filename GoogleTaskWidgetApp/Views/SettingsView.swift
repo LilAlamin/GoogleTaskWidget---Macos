@@ -27,13 +27,14 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 accountSection
+                classroomSection
                 notificationSection
                 syncAndDemoSection
                 widgetTipSection
             }
             .padding(20)
         }
-        .frame(width: 500, height: 560)
+        .frame(width: 500, height: 640)
         .fileImporter(
             isPresented: $showFileImporter,
             allowedContentTypes: [.json],
@@ -134,6 +135,64 @@ struct SettingsView: View {
             .padding(6)
         } label: {
             Label("Akun Google", systemImage: "person.badge.key")
+                .font(.subheadline.weight(.semibold))
+        }
+    }
+
+    // MARK: - Google Classroom Section (Campus Account)
+
+    private var classroomSection: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Image(systemName: store.isClassroomAuthenticated ? "graduationcap.circle.fill" : "graduationcap")
+                        .font(.title2)
+                        .foregroundStyle(store.isClassroomAuthenticated ? .green : .secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(store.isClassroomAuthenticated ? "Terhubung ke Google Classroom" : "Google Classroom Belum Terhubung")
+                            .font(.headline)
+                        Text("Login terpisah khusus akun Gmail kampus untuk deteksi otomatis tugas & deadline Classroom.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+
+                HStack(spacing: 10) {
+                    Button {
+                        Task { await store.signInWithClassroom() }
+                    } label: {
+                        if store.isSigningInClassroom {
+                            HStack(spacing: 6) {
+                                ProgressView().controlSize(.small)
+                                Text("Menunggu Login Akun Kampus...")
+                            }
+                        } else {
+                            Label(
+                                store.isClassroomAuthenticated ? "Login Ulang Akun Kampus" : "Login Akun Kampus (Classroom)",
+                                systemImage: "graduationcap.fill"
+                            )
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.green)
+                    .disabled(store.isSigningInClassroom || store.credentials.clientID.trimmingCharacters(in: .whitespaces).isEmpty)
+
+                    if store.isClassroomAuthenticated {
+                        Button("Putuskan Classroom", role: .destructive) {
+                            store.signOutClassroom()
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+
+                Text("Pastikan Google Classroom API sudah di-Enable di Google Cloud Console dan email kampusmu sudah masuk daftar Test users.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(6)
+        } label: {
+            Label("Google Classroom (Akun Kampus)", systemImage: "graduationcap.fill")
                 .font(.subheadline.weight(.semibold))
         }
     }

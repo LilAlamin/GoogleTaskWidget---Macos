@@ -155,27 +155,61 @@ actor GoogleTasksAPI {
         }
     }
 
-    /// Fetches all task lists and all tasks across those lists, saving the resulting snapshot to SharedStore.
+    /// Fetches Google Tasks (if signed in) and Google Classroom (if signed in), merging both into SharedStore.
     func syncAll() async throws -> CachedTasksSnapshot {
-        let lists = try await fetchTaskLists()
-        var allTasks: [GoogleTask] = []
+        let hasTasksAuth = store.loadTokens() != nil
+        let hasClassroomAuth = store.loadClassroomTokens() != nil
 
-        try await withThrowingTaskGroup(of: [GoogleTask].self) { group in
-            for list in lists {
-                group.addTask {
-                    try await self.fetchTasks(in: list, showCompleted: true)
+        var combinedLists: [GoogleTaskList] = []
+        var combinedTasks: [GoogleTask] = []
+        var syncErrors: [String] = []
+
+        if hasTasksAuth {
+            do {
+                let lists = try await fetchTaskLists()
+                combinedLists.append(contentsOf: lists)
+
+                try await withThrowingTaskGroup(of: [GoogleTask].self) { group in
+                    for list in lists {
+                        group.addTask {
+                            try await self.fetchTasks(in: list, showCompleted: true)
+                        }
+                    }
+                    for try await listTasks in group {
+                        combinedTasks.append(contentsOf: listTasks)
+                    }
                 }
-            }
-            for try await listTasks in group {
-                allTasks.append(contentsOf: listTasks)
+            } catch {
+                syncErrors.append("Tasks: \(error.localizedDescription)")
+                // Preserve existing Google Tasks cache if only Tasks failed
+                let prev = store.loadSnapshot()
+                combinedLists.append(contentsOf: prev.taskLists.filter { $0.source == .googleTasks })
+                combinedTasks.append(contentsOf: prev.tasks.filter { $0.source == .googleTasks })
             }
         }
 
+        if hasClassroomAuth {
+            do {
+                let gc = try await GoogleClassroomAPI.shared.fetchClassroomData()
+                combinedLists.append(contentsOf: gc.lists)
+                combinedTasks.append(contentsOf: gc.tasks)
+            } catch {
+                syncErrors.append("Classroom: \(error.localizedDescription)")
+                let prev = store.loadSnapshot()
+                combinedLists.append(contentsOf: prev.taskLists.filter { $0.source == .googleClassroom })
+                combinedTasks.append(contentsOf: prev.tasks.filter { $0.source == .googleClassroom })
+            }
+        }
+
+        if !syncErrors.isEmpty && combinedTasks.isEmpty {
+            throw GoogleTasksError.httpError(statusCode: 0, message: syncErrors.joined(separator: " | "))
+        }
+
         let snapshot = CachedTasksSnapshot(
-            taskLists: lists,
-            tasks: allTasks,
+            taskLists: combinedLists,
+            tasks: combinedTasks,
             lastUpdated: Date(),
-            lastError: nil
+            lastError: syncErrors.isEmpty ? nil : syncErrors.joined(separator: " | ")
         )
         store.saveSnapshotSync(snapshot)
         return snapshot

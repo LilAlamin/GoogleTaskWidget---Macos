@@ -11,6 +11,7 @@
 		2CE1BC69DE1CEB2FCB0B2DF1 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2606BBE4691B5ECD1C4D6C88 /* Models.swift */; };
 		44FAF66F4EA8EB473A103449 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26CEE360096E66308B4E3821 /* SharedStore.swift */; };
 		8B075DB7DE36DD42BF40F3DF /* GoogleTasksAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DD72A1A419DBB64FD7D3565 /* GoogleTasksAPI.swift */; };
+		0B2A57CB51A3A844FF069068 /* GoogleClassroomAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E7D577D1C7747AD3EA713D /* GoogleClassroomAPI.swift */; };
 		C6C67CEFD64DCEA1BC47F647 /* TaskIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379F2AFDD7B989A30E770403 /* TaskIntents.swift */; };
 		66FC513E22E94BD5D7D82881 /* GoogleTaskWidgetApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C0B398F7C72770D3689164A /* GoogleTaskWidgetApp.swift */; };
 		B32A9E3F9E93B1AD73B2CBCC /* GoogleOAuthManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F90277795AC7AD21AE55483 /* GoogleOAuthManager.swift */; };
@@ -18,10 +19,12 @@
 		6A9BDFAB35CDEEA45480AA43 /* TaskStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B662677974C7D80F72510DF6 /* TaskStore.swift */; };
 		AC0B0CFB53922AC4064B60C1 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92ECABF87C3BE2DADABF52A0 /* MenuBarView.swift */; };
 		24C43C9B76612407889F86C5 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7149EFB2DC9CDCFF0F01333 /* SettingsView.swift */; };
+		500213D1B071DBE8E3BC468B /* TaskDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A07B5713D841993E58498AFF /* TaskDetailView.swift */; };
 		614712D94921FE3AE02E70E5 /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB680434B0AFD2157490DD7 /* AppConfig.swift */; };
 		B2EB04201C9815B2870A95DC /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2606BBE4691B5ECD1C4D6C88 /* Models.swift */; };
 		242EBBD12C4316B8AAF9956E /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26CEE360096E66308B4E3821 /* SharedStore.swift */; };
 		88240B03F6AE98714D1D235C /* GoogleTasksAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DD72A1A419DBB64FD7D3565 /* GoogleTasksAPI.swift */; };
+		A9C13B83F1618FA8503EF935 /* GoogleClassroomAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E7D577D1C7747AD3EA713D /* GoogleClassroomAPI.swift */; };
 		7E13BACBA8748A277837477C /* TaskIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379F2AFDD7B989A30E770403 /* TaskIntents.swift */; };
 		0296B632525389368FFC2A73 /* GoogleTaskWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60E2E46B4BF645251F9260E6 /* GoogleTaskWidgetBundle.swift */; };
 		0F26A61AFE84EAB12ACD4D14 /* GoogleTaskWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CC21ABBD511520884E5370C /* GoogleTaskWidget.swift */; };
@@ -59,6 +62,7 @@
 		2606BBE4691B5ECD1C4D6C88 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Models.swift"; path = "Shared/Models.swift"; sourceTree = "<group>"; };
 		26CEE360096E66308B4E3821 /* SharedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SharedStore.swift"; path = "Shared/SharedStore.swift"; sourceTree = "<group>"; };
 		9DD72A1A419DBB64FD7D3565 /* GoogleTasksAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleTasksAPI.swift"; path = "Shared/GoogleTasksAPI.swift"; sourceTree = "<group>"; };
+		F1E7D577D1C7747AD3EA713D /* GoogleClassroomAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleClassroomAPI.swift"; path = "Shared/GoogleClassroomAPI.swift"; sourceTree = "<group>"; };
 		379F2AFDD7B989A30E770403 /* TaskIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TaskIntents.swift"; path = "Shared/TaskIntents.swift"; sourceTree = "<group>"; };
 		3C0B398F7C72770D3689164A /* GoogleTaskWidgetApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleTaskWidgetApp.swift"; path = "GoogleTaskWidgetApp/GoogleTaskWidgetApp.swift"; sourceTree = "<group>"; };
 		1F90277795AC7AD21AE55483 /* GoogleOAuthManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleOAuthManager.swift"; path = "GoogleTaskWidgetApp/GoogleOAuthManager.swift"; sourceTree = "<group>"; };
@@ -66,6 +70,7 @@
 		B662677974C7D80F72510DF6 /* TaskStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TaskStore.swift"; path = "GoogleTaskWidgetApp/TaskStore.swift"; sourceTree = "<group>"; };
 		92ECABF87C3BE2DADABF52A0 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MenuBarView.swift"; path = "GoogleTaskWidgetApp/Views/MenuBarView.swift"; sourceTree = "<group>"; };
 		B7149EFB2DC9CDCFF0F01333 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SettingsView.swift"; path = "GoogleTaskWidgetApp/Views/SettingsView.swift"; sourceTree = "<group>"; };
+		A07B5713D841993E58498AFF /* TaskDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TaskDetailView.swift"; path = "GoogleTaskWidgetApp/Views/TaskDetailView.swift"; sourceTree = "<group>"; };
 		60E2E46B4BF645251F9260E6 /* GoogleTaskWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleTaskWidgetBundle.swift"; path = "GoogleTaskWidgetExtension/GoogleTaskWidgetBundle.swift"; sourceTree = "<group>"; };
 		5CC21ABBD511520884E5370C /* GoogleTaskWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleTaskWidget.swift"; path = "GoogleTaskWidgetExtension/GoogleTaskWidget.swift"; sourceTree = "<group>"; };
 		78F7F847EAB8BCB831DB1A5E /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WidgetViews.swift"; path = "GoogleTaskWidgetExtension/WidgetViews.swift"; sourceTree = "<group>"; };
@@ -122,6 +127,7 @@
 				2606BBE4691B5ECD1C4D6C88 /* Models.swift */,
 				26CEE360096E66308B4E3821 /* SharedStore.swift */,
 				9DD72A1A419DBB64FD7D3565 /* GoogleTasksAPI.swift */,
+				F1E7D577D1C7747AD3EA713D /* GoogleClassroomAPI.swift */,
 				379F2AFDD7B989A30E770403 /* TaskIntents.swift */,
 			);
 			name = Shared;
@@ -147,6 +153,7 @@
 			children = (
 				92ECABF87C3BE2DADABF52A0 /* MenuBarView.swift */,
 				B7149EFB2DC9CDCFF0F01333 /* SettingsView.swift */,
+				A07B5713D841993E58498AFF /* TaskDetailView.swift */,
 			);
 			name = Views;
 			sourceTree = "<group>";
@@ -267,6 +274,7 @@
 				2CE1BC69DE1CEB2FCB0B2DF1 /* Models.swift in Sources */,
 				44FAF66F4EA8EB473A103449 /* SharedStore.swift in Sources */,
 				8B075DB7DE36DD42BF40F3DF /* GoogleTasksAPI.swift in Sources */,
+				0B2A57CB51A3A844FF069068 /* GoogleClassroomAPI.swift in Sources */,
 				C6C67CEFD64DCEA1BC47F647 /* TaskIntents.swift in Sources */,
 				66FC513E22E94BD5D7D82881 /* GoogleTaskWidgetApp.swift in Sources */,
 				B32A9E3F9E93B1AD73B2CBCC /* GoogleOAuthManager.swift in Sources */,
@@ -274,6 +282,7 @@
 				6A9BDFAB35CDEEA45480AA43 /* TaskStore.swift in Sources */,
 				AC0B0CFB53922AC4064B60C1 /* MenuBarView.swift in Sources */,
 				24C43C9B76612407889F86C5 /* SettingsView.swift in Sources */,
+				500213D1B071DBE8E3BC468B /* TaskDetailView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -285,6 +294,7 @@
 				B2EB04201C9815B2870A95DC /* Models.swift in Sources */,
 				242EBBD12C4316B8AAF9956E /* SharedStore.swift in Sources */,
 				88240B03F6AE98714D1D235C /* GoogleTasksAPI.swift in Sources */,
+				A9C13B83F1618FA8503EF935 /* GoogleClassroomAPI.swift in Sources */,
 				7E13BACBA8748A277837477C /* TaskIntents.swift in Sources */,
 				0296B632525389368FFC2A73 /* GoogleTaskWidgetBundle.swift in Sources */,
 				0F26A61AFE84EAB12ACD4D14 /* GoogleTaskWidget.swift in Sources */,

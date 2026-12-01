@@ -75,7 +75,7 @@ struct RefreshTasksIntent: AppIntent {
         let store = SharedStore.shared
         let settings = store.loadSettings()
 
-        if !settings.demoMode && store.loadTokens() != nil {
+        if !settings.demoMode && (store.loadTokens() != nil || store.loadClassroomTokens() != nil) {
             _ = try? await GoogleTasksAPI.shared.syncAll()
         }
         WidgetCenter.shared.reloadAllTimelines()

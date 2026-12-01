@@ -192,50 +192,60 @@ struct GoogleTaskWidgetEntryView: View {
         compact: Bool
     ) -> some View {
         HStack(alignment: .center, spacing: compact ? 6 : 8) {
-            Button(intent: ToggleTaskCompletionIntent(
-                taskId: task.id,
-                taskListId: task.taskListId,
-                markCompleted: !task.isCompleted
-            )) {
-                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: compact ? 13 : 15))
-                    .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .blue))
-            }
-            .buttonStyle(.plain)
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(task.title)
-                    .font(compact ? .caption : .callout)
-                    .strikethrough(task.isCompleted, color: .secondary)
-                    .foregroundStyle(task.isCompleted ? .secondary : .primary)
-                    .lineLimit(1)
-
-                if showNotes, let notes = task.notes, !notes.isEmpty {
-                    Text(notes)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+            if task.isClassroom {
+                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "graduationcap.fill")
+                    .font(.system(size: compact ? 12 : 14))
+                    .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .green))
+            } else {
+                Button(intent: ToggleTaskCompletionIntent(
+                    taskId: task.id,
+                    taskListId: task.taskListId,
+                    markCompleted: !task.isCompleted
+                )) {
+                    Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: compact ? 13 : 15))
+                        .foregroundStyle(task.isCompleted ? .green : (task.isOverdue ? .red : .blue))
                 }
+                .buttonStyle(.plain)
             }
 
-            Spacer(minLength: 4)
-
-            if !compact {
-                HStack(spacing: 4) {
-                    if showListBadge {
-                        Text(task.taskListTitle)
-                            .font(.system(size: 9))
-                            .foregroundStyle(.secondary)
+            Link(destination: task.detailDeepLinkURL) {
+                HStack(alignment: .center, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(task.title)
+                            .font(compact ? .caption : .callout)
+                            .strikethrough(task.isCompleted, color: .secondary)
+                            .foregroundStyle(task.isCompleted ? .secondary : .primary)
                             .lineLimit(1)
+
+                        if showNotes, let notes = task.notes, !notes.isEmpty {
+                            Text(notes)
+                                .font(.system(size: 10))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
                     }
-                    if let dueLabel = task.formattedDueDate {
-                        Text(dueLabel)
-                            .font(.system(size: 10, weight: .medium))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background(dueColor(for: task).opacity(0.14))
-                            .foregroundStyle(dueColor(for: task))
-                            .clipShape(Capsule())
+
+                    Spacer(minLength: 4)
+
+                    if !compact {
+                        HStack(spacing: 4) {
+                            if showListBadge {
+                                Text(task.taskListTitle)
+                                    .font(.system(size: 9))
+                                    .foregroundStyle(task.isClassroom ? .green : .secondary)
+                                    .lineLimit(1)
+                            }
+                            if let dueLabel = task.formattedDueDate {
+                                Text(dueLabel)
+                                    .font(.system(size: 10, weight: .medium))
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1)
+                                    .background(dueColor(for: task).opacity(0.14))
+                                    .foregroundStyle(dueColor(for: task))
+                                    .clipShape(Capsule())
+                            }
+                        }
                     }
                 }
             }
