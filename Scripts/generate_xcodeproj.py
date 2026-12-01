@@ -33,6 +33,7 @@ APP_ONLY_FILES = [
     "GoogleTaskWidgetApp/GoogleOAuthManager.swift",
     "GoogleTaskWidgetApp/NotificationManager.swift",
     "GoogleTaskWidgetApp/TaskStore.swift",
+    "GoogleTaskWidgetApp/Views/MainDashboardView.swift",
     "GoogleTaskWidgetApp/Views/MenuBarView.swift",
     "GoogleTaskWidgetApp/Views/SettingsView.swift",
     "GoogleTaskWidgetApp/Views/TaskDetailView.swift",
@@ -455,7 +456,7 @@ def generate_pbxproj() -> str:
 \t\t\t\tCODE_SIGN_ENTITLEMENTS = GoogleTaskWidgetApp/GoogleTaskWidget.entitlements;
 \t\t\t\tCODE_SIGN_IDENTITY = "Apple Development";
 \t\t\t\tCOMBINE_HIDPI_IMAGES = YES;
-\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t\tCURRENT_PROJECT_VERSION = 3;
 \t\t\t\tDEVELOPMENT_TEAM = {TEAM_ID};
 \t\t\t\tENABLE_HARDENED_RUNTIME = YES;
 \t\t\t\tGENERATE_INFOPLIST_FILE = NO;
@@ -464,7 +465,7 @@ def generate_pbxproj() -> str:
 \t\t\t\t\t"$(inherited)",
 \t\t\t\t\t"@executable_path/../Frameworks",
 \t\t\t\t);
-\t\t\t\tMARKETING_VERSION = 1.0;
+\t\t\t\tMARKETING_VERSION = 1.2;
 \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = {APP_BUNDLE_ID};
 \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
 \t\t\t\tSWIFT_EMIT_LOC_STRINGS = YES;
@@ -477,7 +478,7 @@ def generate_pbxproj() -> str:
 \t\t\t\tCODE_SIGN_ENTITLEMENTS = GoogleTaskWidgetApp/GoogleTaskWidget.entitlements;
 \t\t\t\tCODE_SIGN_IDENTITY = "Apple Development";
 \t\t\t\tCOMBINE_HIDPI_IMAGES = YES;
-\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t\tCURRENT_PROJECT_VERSION = 3;
 \t\t\t\tDEVELOPMENT_TEAM = {TEAM_ID};
 \t\t\t\tENABLE_HARDENED_RUNTIME = YES;
 \t\t\t\tGENERATE_INFOPLIST_FILE = NO;
@@ -486,7 +487,7 @@ def generate_pbxproj() -> str:
 \t\t\t\t\t"$(inherited)",
 \t\t\t\t\t"@executable_path/../Frameworks",
 \t\t\t\t);
-\t\t\t\tMARKETING_VERSION = 1.0;
+\t\t\t\tMARKETING_VERSION = 1.2;
 \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = {APP_BUNDLE_ID};
 \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
 \t\t\t\tSWIFT_EMIT_LOC_STRINGS = YES;
@@ -498,7 +499,7 @@ def generate_pbxproj() -> str:
 \t\t\tbuildSettings = {{
 \t\t\t\tCODE_SIGN_ENTITLEMENTS = GoogleTaskWidgetExtension/GoogleTaskWidgetExtension.entitlements;
 \t\t\t\tCODE_SIGN_IDENTITY = "Apple Development";
-\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t\tCURRENT_PROJECT_VERSION = 3;
 \t\t\t\tDEVELOPMENT_TEAM = {TEAM_ID};
 \t\t\t\tENABLE_HARDENED_RUNTIME = YES;
 \t\t\t\tGENERATE_INFOPLIST_FILE = NO;
@@ -508,7 +509,7 @@ def generate_pbxproj() -> str:
 \t\t\t\t\t"@executable_path/../Frameworks",
 \t\t\t\t\t"@executable_path/../../../../Frameworks",
 \t\t\t\t);
-\t\t\t\tMARKETING_VERSION = 1.0;
+\t\t\t\tMARKETING_VERSION = 1.2;
 \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = {WIDGET_BUNDLE_ID};
 \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
 \t\t\t\tSKIP_INSTALL = YES;
@@ -521,7 +522,7 @@ def generate_pbxproj() -> str:
 \t\t\tbuildSettings = {{
 \t\t\t\tCODE_SIGN_ENTITLEMENTS = GoogleTaskWidgetExtension/GoogleTaskWidgetExtension.entitlements;
 \t\t\t\tCODE_SIGN_IDENTITY = "Apple Development";
-\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t\tCURRENT_PROJECT_VERSION = 3;
 \t\t\t\tDEVELOPMENT_TEAM = {TEAM_ID};
 \t\t\t\tENABLE_HARDENED_RUNTIME = YES;
 \t\t\t\tGENERATE_INFOPLIST_FILE = NO;
@@ -531,7 +532,7 @@ def generate_pbxproj() -> str:
 \t\t\t\t\t"@executable_path/../Frameworks",
 \t\t\t\t\t"@executable_path/../../../../Frameworks",
 \t\t\t\t);
-\t\t\t\tMARKETING_VERSION = 1.0;
+\t\t\t\tMARKETING_VERSION = 1.2;
 \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = {WIDGET_BUNDLE_ID};
 \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
 \t\t\t\tSKIP_INSTALL = YES;

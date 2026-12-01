@@ -88,6 +88,14 @@ struct MenuBarView: View {
             .disabled(!store.isReadyToDisplayTasks || store.isSyncing)
 
             Button {
+                openDashboardWindow()
+            } label: {
+                Image(systemName: "macwindow")
+            }
+            .buttonStyle(.borderless)
+            .help("Buka Jendela Utama (Dashboard & Detail)")
+
+            Button {
                 openSettingsWindow()
             } label: {
                 Image(systemName: "gearshape")
@@ -522,7 +530,12 @@ struct MenuBarView: View {
     private func openTaskDetail(_ task: GoogleTask) {
         store.selectedTaskForDetail = task
         NSApp.activate(ignoringOtherApps: true)
-        openWindow(id: "task-detail")
+        openWindow(id: "dashboard")
+    }
+
+    private func openDashboardWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        openWindow(id: "dashboard")
     }
 
     private func openSettingsWindow() {

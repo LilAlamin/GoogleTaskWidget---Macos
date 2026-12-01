@@ -6,21 +6,28 @@ struct GoogleTaskWidgetEntryView: View {
     @Environment(\.widgetFamily) var family
     let entry: GoogleTaskWidgetEntry
 
+    private var homeDeepLinkURL: URL {
+        URL(string: "\(AppConfig.urlScheme)://home")!
+    }
+
     var body: some View {
-        if !entry.isConfigured {
-            unconfiguredView
-        } else {
-            switch family {
-            case .systemSmall:
-                smallView
-            case .systemMedium:
-                mediumView
-            case .systemLarge:
-                largeView
-            default:
-                mediumView
+        Group {
+            if !entry.isConfigured {
+                unconfiguredView
+            } else {
+                switch family {
+                case .systemSmall:
+                    smallView
+                case .systemMedium:
+                    mediumView
+                case .systemLarge:
+                    largeView
+                default:
+                    mediumView
+                }
             }
         }
+        .widgetURL(homeDeepLinkURL)
     }
 
     // MARK: - Unconfigured State
@@ -209,43 +216,56 @@ struct GoogleTaskWidgetEntryView: View {
                 .buttonStyle(.plain)
             }
 
-            Link(destination: task.detailDeepLinkURL) {
-                HStack(alignment: .center, spacing: 4) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(task.title)
-                            .font(compact ? .caption : .callout)
-                            .strikethrough(task.isCompleted, color: .secondary)
-                            .foregroundStyle(task.isCompleted ? .secondary : .primary)
+            if compact {
+                taskRowBody(task, showListBadge: showListBadge, showNotes: showNotes, compact: true)
+            } else {
+                Link(destination: task.detailDeepLinkURL) {
+                    taskRowBody(task, showListBadge: showListBadge, showNotes: showNotes, compact: false)
+                }
+            }
+        }
+    }
+
+    private func taskRowBody(
+        _ task: GoogleTask,
+        showListBadge: Bool,
+        showNotes: Bool,
+        compact: Bool
+    ) -> some View {
+        HStack(alignment: .center, spacing: 4) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(task.title)
+                    .font(compact ? .caption : .callout)
+                    .strikethrough(task.isCompleted, color: .secondary)
+                    .foregroundStyle(task.isCompleted ? .secondary : .primary)
+                    .lineLimit(1)
+
+                if showNotes, let notes = task.notes, !notes.isEmpty {
+                    Text(notes)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 4)
+
+            if !compact {
+                HStack(spacing: 4) {
+                    if showListBadge {
+                        Text(task.taskListTitle)
+                            .font(.system(size: 9))
+                            .foregroundStyle(task.isClassroom ? .green : .secondary)
                             .lineLimit(1)
-
-                        if showNotes, let notes = task.notes, !notes.isEmpty {
-                            Text(notes)
-                                .font(.system(size: 10))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
                     }
-
-                    Spacer(minLength: 4)
-
-                    if !compact {
-                        HStack(spacing: 4) {
-                            if showListBadge {
-                                Text(task.taskListTitle)
-                                    .font(.system(size: 9))
-                                    .foregroundStyle(task.isClassroom ? .green : .secondary)
-                                    .lineLimit(1)
-                            }
-                            if let dueLabel = task.formattedDueDate {
-                                Text(dueLabel)
-                                    .font(.system(size: 10, weight: .medium))
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
-                                    .background(dueColor(for: task).opacity(0.14))
-                                    .foregroundStyle(dueColor(for: task))
-                                    .clipShape(Capsule())
-                            }
-                        }
+                    if let dueLabel = task.formattedDueDate {
+                        Text(dueLabel)
+                            .font(.system(size: 10, weight: .medium))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(dueColor(for: task).opacity(0.14))
+                            .foregroundStyle(dueColor(for: task))
+                            .clipShape(Capsule())
                     }
                 }
             }

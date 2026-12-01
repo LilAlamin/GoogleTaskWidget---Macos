@@ -39,20 +39,20 @@ struct GoogleTaskWidgetApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("Pengaturan Google Tasks", id: "settings") {
-            SettingsView()
-                .environmentObject(store)
-        }
-        .windowResizability(.contentSize)
-
-        Window("Detail Tugas", id: "task-detail") {
-            TaskDetailView()
+        Window("Google Tasks & Classroom", id: "dashboard") {
+            MainDashboardView()
                 .environmentObject(store)
                 .onOpenURL { url in
                     handleIncomingURL(url)
                 }
         }
-        .defaultSize(width: 500, height: 500)
+        .defaultSize(width: 1020, height: 660)
+
+        Window("Pengaturan Google Tasks", id: "settings") {
+            SettingsView()
+                .environmentObject(store)
+        }
+        .windowResizability(.contentSize)
     }
 
     private func wireURLHandler() {
@@ -65,17 +65,20 @@ struct GoogleTaskWidgetApp: App {
 
     @MainActor
     private func handleIncomingURL(_ url: URL) {
-        guard url.scheme == AppConfig.urlScheme,
-              url.host == "task",
-              let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
-            return
-        }
-        let listId = comps.queryItems?.first(where: { $0.name == "listId" })?.value ?? ""
-        let taskId = comps.queryItems?.first(where: { $0.name == "taskId" })?.value ?? ""
-        guard !taskId.isEmpty else { return }
+        guard url.scheme == AppConfig.urlScheme else { return }
 
-        store.selectTaskForDetail(listId: listId, taskId: taskId)
+        if url.host == "task",
+           let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            let listId = comps.queryItems?.first(where: { $0.name == "listId" })?.value ?? ""
+            let taskId = comps.queryItems?.first(where: { $0.name == "taskId" })?.value ?? ""
+            if !taskId.isEmpty {
+                store.selectTaskForDetail(listId: listId, taskId: taskId)
+            }
+        } else {
+            store.reloadFromDisk()
+        }
+
         NSApp.activate(ignoringOtherApps: true)
-        openWindow(id: "task-detail")
+        openWindow(id: "dashboard")
     }
 }

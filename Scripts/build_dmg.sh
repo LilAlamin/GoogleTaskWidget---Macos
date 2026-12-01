@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="GoogleTaskWidget"
-VERSION="1.1"
+VERSION="1.2"
 BUILD_DIR="$ROOT_DIR/build/DerivedData"
 DIST_DIR="$ROOT_DIR/dist"
 STAGING_DIR="$ROOT_DIR/build/dmg_staging"

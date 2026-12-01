@@ -4,6 +4,7 @@ import SwiftUI
 struct TaskDetailView: View {
     @EnvironmentObject var store: TaskStore
     @Environment(\.dismiss) private var dismiss
+    var embedded: Bool = false
 
     private var currentTask: GoogleTask? {
         guard let selected = store.selectedTaskForDetail else { return nil }
@@ -26,7 +27,12 @@ struct TaskDetailView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(minWidth: 460, idealWidth: 500, minHeight: 420, idealHeight: 500)
+        .frame(
+            minWidth: embedded ? 340 : 460,
+            idealWidth: embedded ? 420 : 500,
+            minHeight: embedded ? 400 : 420,
+            idealHeight: embedded ? 600 : 500
+        )
     }
 
     private func detailContent(for task: GoogleTask) -> some View {
@@ -194,11 +200,13 @@ struct TaskDetailView: View {
 
                 Spacer()
 
-                Button("Tutup") {
-                    dismiss()
+                if !embedded {
+                    Button("Tutup") {
+                        dismiss()
+                    }
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut(.cancelAction)
                 }
-                .buttonStyle(.bordered)
-                .keyboardShortcut(.cancelAction)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)

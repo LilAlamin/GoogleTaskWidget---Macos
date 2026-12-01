@@ -52,17 +52,7 @@ struct GoogleTaskWidgetProvider: AppIntentTimelineProvider {
         let store = SharedStore.shared
         let settings = store.loadSettings()
         let isAuthed = store.loadTokens() != nil || store.loadClassroomTokens() != nil
-        var snap = store.loadSnapshot()
-
-        // Opportunistically refresh from Google Tasks API if cache is older than 60 seconds
-        if isAuthed && !settings.demoMode {
-            let age = Date().timeIntervalSince(snap.lastUpdated)
-            if age > 60 {
-                if let fresh = try? await GoogleTasksAPI.shared.syncAll() {
-                    snap = fresh
-                }
-            }
-        }
+        let snap = store.loadSnapshot()
 
         let entry = buildEntry(
             from: snap,

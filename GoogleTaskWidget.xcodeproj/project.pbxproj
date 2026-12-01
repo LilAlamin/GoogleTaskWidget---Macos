@@ -17,6 +17,7 @@
 		B32A9E3F9E93B1AD73B2CBCC /* GoogleOAuthManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F90277795AC7AD21AE55483 /* GoogleOAuthManager.swift */; };
 		E5643C7AE30AF2316D5BFDB8 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 274326FF43C563A7E8B1998B /* NotificationManager.swift */; };
 		6A9BDFAB35CDEEA45480AA43 /* TaskStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B662677974C7D80F72510DF6 /* TaskStore.swift */; };
+		E3D553B59EF1A298251ADDFC /* MainDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFEDC68DD99E36D48CDFE92A /* MainDashboardView.swift */; };
 		AC0B0CFB53922AC4064B60C1 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92ECABF87C3BE2DADABF52A0 /* MenuBarView.swift */; };
 		24C43C9B76612407889F86C5 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7149EFB2DC9CDCFF0F01333 /* SettingsView.swift */; };
 		500213D1B071DBE8E3BC468B /* TaskDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A07B5713D841993E58498AFF /* TaskDetailView.swift */; };
@@ -68,6 +69,7 @@
 		1F90277795AC7AD21AE55483 /* GoogleOAuthManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GoogleOAuthManager.swift"; path = "GoogleTaskWidgetApp/GoogleOAuthManager.swift"; sourceTree = "<group>"; };
 		274326FF43C563A7E8B1998B /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "NotificationManager.swift"; path = "GoogleTaskWidgetApp/NotificationManager.swift"; sourceTree = "<group>"; };
 		B662677974C7D80F72510DF6 /* TaskStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TaskStore.swift"; path = "GoogleTaskWidgetApp/TaskStore.swift"; sourceTree = "<group>"; };
+		BFEDC68DD99E36D48CDFE92A /* MainDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MainDashboardView.swift"; path = "GoogleTaskWidgetApp/Views/MainDashboardView.swift"; sourceTree = "<group>"; };
 		92ECABF87C3BE2DADABF52A0 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MenuBarView.swift"; path = "GoogleTaskWidgetApp/Views/MenuBarView.swift"; sourceTree = "<group>"; };
 		B7149EFB2DC9CDCFF0F01333 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SettingsView.swift"; path = "GoogleTaskWidgetApp/Views/SettingsView.swift"; sourceTree = "<group>"; };
 		A07B5713D841993E58498AFF /* TaskDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TaskDetailView.swift"; path = "GoogleTaskWidgetApp/Views/TaskDetailView.swift"; sourceTree = "<group>"; };
@@ -151,6 +153,7 @@
 		BF63314E6627A81BCEF4E0B1 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				BFEDC68DD99E36D48CDFE92A /* MainDashboardView.swift */,
 				92ECABF87C3BE2DADABF52A0 /* MenuBarView.swift */,
 				B7149EFB2DC9CDCFF0F01333 /* SettingsView.swift */,
 				A07B5713D841993E58498AFF /* TaskDetailView.swift */,
@@ -280,6 +283,7 @@
 				B32A9E3F9E93B1AD73B2CBCC /* GoogleOAuthManager.swift in Sources */,
 				E5643C7AE30AF2316D5BFDB8 /* NotificationManager.swift in Sources */,
 				6A9BDFAB35CDEEA45480AA43 /* TaskStore.swift in Sources */,
+				E3D553B59EF1A298251ADDFC /* MainDashboardView.swift in Sources */,
 				AC0B0CFB53922AC4064B60C1 /* MenuBarView.swift in Sources */,
 				24C43C9B76612407889F86C5 /* SettingsView.swift in Sources */,
 				500213D1B071DBE8E3BC468B /* TaskDetailView.swift in Sources */,
@@ -361,7 +365,7 @@
 				CODE_SIGN_ENTITLEMENTS = GoogleTaskWidgetApp/GoogleTaskWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = B4M72W2LFN;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -370,7 +374,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ronald.googletaskwidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -383,7 +387,7 @@
 				CODE_SIGN_ENTITLEMENTS = GoogleTaskWidgetApp/GoogleTaskWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = B4M72W2LFN;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -392,7 +396,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ronald.googletaskwidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -404,7 +408,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = GoogleTaskWidgetExtension/GoogleTaskWidgetExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = B4M72W2LFN;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -414,7 +418,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ronald.googletaskwidget.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -427,7 +431,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = GoogleTaskWidgetExtension/GoogleTaskWidgetExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = B4M72W2LFN;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -437,7 +441,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ronald.googletaskwidget.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
