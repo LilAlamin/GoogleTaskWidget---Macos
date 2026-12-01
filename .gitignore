@@ -1,0 +1,16 @@
+# Build & distribution outputs
+build/
+dist/
+*.dmg
+
+# Local secrets (never commit Google OAuth credentials)
+credentials.json
+*client_secret*.json
+
+# macOS & Xcode user files
+.DS_Store
+*.xcuserdata
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+DerivedData/
